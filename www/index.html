@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Hexa Chain — 3D hexagonal gemstone number-merge puzzle game for Android & iOS." />
   <meta name="theme-color" content="#0a141c" />
   <title>Hexa Chain — Gem Number Merge</title>
@@ -19,7 +19,7 @@
 
     <!-- Top Economy & Utility Bar -->
     <header class="top-bar">
-      <button id="btn-coin-quick" class="coin-capsule" type="button" title="Free Coins">
+      <button id="btn-coin-quick" class="coin-capsule" type="button" title="Get Free Coins" aria-label="Get Free Coins">
         <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
           <defs>
             <linearGradient id="coinG" x1="0" y1="0" x2="1" y2="1">
@@ -32,32 +32,33 @@
           <path d="M12 6.5l1.6 3.7 3.9 1.8-3.9 1.8-1.6 3.7-1.6-3.7-3.9-1.8 3.9-1.8z" fill="#fffbeb"/>
         </svg>
         <span id="val-coins" class="coin-value">80</span>
-        <span class="coin-plus">+</span>
+        <span class="coin-plus" aria-hidden="true">+</span>
       </button>
 
       <div class="top-tools">
+        <button id="btn-privacy" class="circle-btn hidden" type="button" title="Privacy Settings" aria-label="Privacy Settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </button>
         <button id="btn-theme" class="circle-btn" type="button" title="Switch Theme" aria-label="Switch Theme">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <circle cx="13.5" cy="6.5" r=".8" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".8" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".8" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".8" fill="currentColor"/>
             <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-4.9-4.5-8.6-10-8.6z"/>
           </svg>
         </button>
-        <button id="btn-lang" class="circle-btn" type="button" title="Language">EN</button>
-        <button id="btn-sound" class="circle-btn" type="button" title="Sound" aria-label="Toggle Sound">
-          <svg id="icon-sound-on" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <button id="btn-lang" class="circle-btn" type="button" title="Switch Language" aria-label="Switch Language">عربي</button>
+        <button id="btn-sound" class="circle-btn" type="button" title="Toggle Sound" aria-label="Toggle Sound">
+          <svg id="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a9.5 9.5 0 0 1 0 14"/>
           </svg>
-          <svg id="icon-sound-off" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg id="icon-sound-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
           </svg>
         </button>
-        <button id="btn-ads-stats" class="circle-btn" type="button" title="Ad Revenue Analytics" aria-label="Ad Analytics">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
-          </svg>
-        </button>
         <button id="btn-restart" class="circle-btn" type="button" title="New Game" aria-label="New Game">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
           </svg>
         </button>
@@ -68,7 +69,7 @@
     <section class="hero-hud" aria-label="Score and progress">
       <div class="hero-top">
         <div class="score-block">
-          <span id="lbl-score" class="score-kicker">النقاط</span>
+          <span id="lbl-score" class="score-kicker">SCORE</span>
           <span id="val-score" class="score-num">0</span>
         </div>
 
@@ -78,13 +79,13 @@
             <rect x="4" y="18" width="16" height="2.4" rx="1.2" fill="#f59e0b"/>
           </svg>
           <div class="best-meta">
-            <span id="lbl-best">القياسي</span>
+            <span id="lbl-best">BEST</span>
             <strong id="val-best">0</strong>
           </div>
         </div>
       </div>
 
-      <div class="milestone-row">
+      <div class="milestone-row" dir="ltr">
         <span id="gem-cur" class="gem-mini" style="background:#d97706;">8</span>
         <div class="milestone-track">
           <div id="milestone-fill" class="milestone-fill"></div>
@@ -95,8 +96,8 @@
 
     <!-- Live Chain Preview / Hint -->
     <div class="live-banner">
-      <div id="status-hint" class="hint-pill">اسحب لربط الجواهر المتشابهة والتصاعد بها (2→2→4→8)</div>
-      <div id="chain-badge" class="chain-preview hidden">
+      <div id="status-hint" class="hint-pill" aria-live="polite" aria-atomic="true">Swipe to chain matching gems &amp; level up (2→2→4→8)</div>
+      <div id="chain-badge" class="chain-preview hidden" dir="ltr">
         <span id="chain-count">×3</span>
         <span>➔</span>
         <span id="chain-result">16</span>
@@ -105,139 +106,112 @@
 
     <!-- Main Hex Board -->
     <main class="board-stage">
-      <canvas id="board-canvas"></canvas>
-      <div id="hammer-banner" class="hammer-overlay hidden">اضغط على أي جوهرة لتكسيرها الآن</div>
+      <canvas id="board-canvas" aria-label="Hexa Chain Game Board"></canvas>
+      <div id="hammer-banner" class="hammer-overlay hidden" aria-live="polite">Tap any gem on the board to shatter it</div>
     </main>
 
     <!-- 3D Tactile Boosters -->
     <section class="boosters-row" aria-label="Power-ups">
-      <button id="btn-undo" class="game-booster" type="button">
-        <span class="booster-icon-wrap b-undo">
+      <button id="btn-undo" class="game-booster" type="button" aria-label="Undo last move">
+        <span class="booster-icon-wrap b-undo" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
           </svg>
         </span>
-        <span id="lbl-undo" class="booster-name">تراجع</span>
-        <span id="cost-undo" class="booster-price">✦ 25</span>
+        <span id="lbl-undo" class="booster-name">Undo</span>
+        <span id="cost-undo" class="booster-price" dir="ltr">✦ 25</span>
       </button>
 
-      <button id="btn-hammer" class="game-booster" type="button">
-        <span class="booster-icon-wrap b-hammer">
+      <button id="btn-hammer" class="game-booster" type="button" aria-label="Hammer smash gem">
+        <span class="booster-icon-wrap b-hammer" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
             <path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/>
           </svg>
         </span>
-        <span id="lbl-hammer" class="booster-name">مطرقة</span>
-        <span id="cost-hammer" class="booster-price">✦ 40</span>
+        <span id="lbl-hammer" class="booster-name">Hammer</span>
+        <span id="cost-hammer" class="booster-price" dir="ltr">✦ 40</span>
       </button>
 
-      <button id="btn-shuffle" class="game-booster" type="button">
-        <span class="booster-icon-wrap b-shuffle">
+      <button id="btn-shuffle" class="game-booster" type="button" aria-label="Shuffle board">
+        <span class="booster-icon-wrap b-shuffle" aria-hidden="true">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/>
           </svg>
         </span>
-        <span id="lbl-shuffle" class="booster-name">خلط</span>
-        <span id="cost-shuffle" class="booster-price">✦ 50</span>
+        <span id="lbl-shuffle" class="booster-name">Shuffle</span>
+        <span id="cost-shuffle" class="booster-price" dir="ltr">✦ 50</span>
       </button>
     </section>
 
     <!-- Rewarded Ad Free Coins CTA -->
-    <button id="btn-free-coins" class="reward-strip" type="button">
+    <button id="btn-free-coins" class="reward-strip" type="button" aria-label="Get 60 free coins via rewarded ad">
       <span class="reward-left">
-        <span class="play-badge">▶ AD</span>
-        <span id="lbl-free-coins">عملات مجانية بإعلان مكافأة</span>
+        <span id="lbl-play-badge" class="play-badge">▶ AD</span>
+        <span id="lbl-free-coins">Free Coins via Rewarded Ad</span>
       </span>
-      <span class="reward-plus-tag">+60 ✦</span>
+      <span class="reward-plus-tag" dir="ltr">+60 ✦</span>
     </button>
 
-    <!-- Banner Ad Safe Reserve -->
+    <!-- Adaptive Banner Safe Reserve (Dynamically resized on native via BannerAdPluginEvents.SizeChanged) -->
     <footer class="ad-dock" id="banner-slot">
       <div class="ad-dock-left">
-        <span class="ad-chip">AdMob</span>
-        <span id="lbl-banner">مساحة البانر الذكي (320×50) — آمنة ومعزولة</span>
+        <span class="ad-chip">AD</span>
+        <span id="lbl-banner">Adaptive Banner Safe Zone</span>
       </div>
       <span class="ad-live-dot" aria-hidden="true"></span>
     </footer>
   </div>
 
   <!-- Game Over Modal -->
-  <div id="modal-gameover" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <div id="modal-gameover" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="go-title">
     <div class="modal-box">
-      <div class="modal-emblem">
+      <div class="modal-emblem" aria-hidden="true">
         <svg width="32" height="32" viewBox="0 0 24 24" fill="#fff">
           <path d="M3 17l2-10 4.5 4.5L12 5l2.5 6.5L19 7l2 10H3z"/><rect x="4" y="18" width="16" height="2.4" rx="1.2"/>
         </svg>
       </div>
       <div>
-        <h2 id="go-title">انتهت الحركات!</h2>
+        <h2 id="go-title">Out of Moves!</h2>
         <p id="go-desc" class="modal-sub" style="margin-top:6px;">
-          شاهد إعلاناً قصيراً لخلط اللوحة ومسح أصغر الجواهر ومواصلة نفس الرقم القياسي!
+          Watch a short ad to shuffle the board, clear lowest gems, and keep your streak!
         </p>
       </div>
       <div class="modal-grid-2">
         <div class="modal-stat">
-          <span id="go-score-lbl">نقاط الجولة</span>
+          <span id="go-score-lbl">Round Score</span>
           <strong id="go-score-val">0</strong>
         </div>
         <div class="modal-stat">
-          <span id="go-max-lbl">أعلى جوهرة</span>
+          <span id="go-max-lbl">Top Gem</span>
           <strong id="go-max-val">0</strong>
         </div>
       </div>
       <button id="btn-revive-ad" class="cta-gold" type="button">
-        <span>▶</span>
-        <span id="lbl-revive">استمر بالمجان (إعلان مكافأة)</span>
+        <span aria-hidden="true">▶</span>
+        <span id="lbl-revive">Revive Free (Rewarded Ad)</span>
       </button>
-      <button id="btn-play-again" class="cta-ghost" type="button">جولة جديدة</button>
+      <button id="btn-play-again" class="cta-ghost" type="button">New Round</button>
     </div>
   </div>
 
-  <!-- Web Fallback Ad Simulator Modal -->
-  <div id="modal-ad" class="modal-overlay hidden" role="dialog" aria-modal="true">
+  <!-- Web-Only Ad Preview Modal (Never triggered on Android/iOS native builds) -->
+  <div id="modal-ad" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ad-sim-title">
     <div class="modal-box">
       <div class="ad-head">
         <span id="ad-type-badge" class="ad-badge">AdMob • Rewarded</span>
         <span id="ad-countdown" class="ad-timer">3s</span>
       </div>
       <div class="ad-stage-card">
-        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2dd4bf" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2" y="4" width="20" height="14" rx="3"/><polygon points="10 8 15 11 10 14 10 8" fill="#2dd4bf"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="18" x2="12" y2="21"/>
         </svg>
-        <strong id="ad-sim-title" style="font-size:14px;">معاينة إعلان Google AdMob</strong>
-        <p id="ad-sim-sub" class="modal-sub">على Android و iOS عبر Capacitor يظهر هنا إعلان AdMob الحقيقي تلقائياً.</p>
+        <strong id="ad-sim-title" style="font-size:14px;">Web Demo Ad Preview</strong>
+        <p id="ad-sim-sub" class="modal-sub">Rewarded video preview for web demo mode.</p>
       </div>
       <div class="ad-bar-track">
         <div id="ad-progress" class="ad-bar-fill"></div>
       </div>
-      <button id="btn-ad-claim" class="cta-gold" type="button" disabled>انتظر انتهاء الإعلان...</button>
-    </div>
-  </div>
-
-  <!-- AdMob Analytics Preview Modal -->
-  <div id="modal-stats" class="modal-overlay hidden" role="dialog" aria-modal="true">
-    <div class="modal-box" style="align-items:stretch; text-align:start;">
-      <div class="ad-head">
-        <h2 id="stats-title" style="font-size:16px;">محاكي عائد AdMob</h2>
-        <button id="btn-close-stats" class="circle-btn" type="button" style="width:28px;height:28px;" aria-label="Close">✕</button>
-      </div>
-      <p id="stats-note" class="modal-sub">تتبع حي لنقاط الإعلانات في جلستك الحالية:</p>
-      <div class="modal-grid-2">
-        <div class="modal-stat" style="text-align:center;">
-          <span>Rewarded</span>
-          <strong id="stat-rewarded">0</strong>
-          <span style="font-size:10px;">~$12–$22 eCPM</span>
-        </div>
-        <div class="modal-stat" style="text-align:center;">
-          <span>Interstitial</span>
-          <strong id="stat-inter">0</strong>
-          <span style="font-size:10px;">~$6–$10 eCPM</span>
-        </div>
-      </div>
-      <div class="est-box">
-        <span id="stats-est-lbl">تقدير 10,000 لاعب يومياً:</span>
-        <strong>$180 – $420 / يوم</strong>
-      </div>
+      <button id="btn-ad-claim" class="cta-gold" type="button" disabled>Please wait...</button>
     </div>
   </div>
 

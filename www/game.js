@@ -1,45 +1,19 @@
 /**
- * Hexa Chain — AAA 3D Gemstone Canvas Engine (Mobile + Capacitor AdMob/Haptics)
+ * Hexa Chain — Store-Ready 3D Gemstone Canvas Engine
+ * Features:
+ * - Hardened state validation & safe persistence (language, theme, cooldown, coins)
+ * - Soft-lock prevention & zero-exploit Undo / Hammer / Shuffle / Revive
+ * - Cached theme palette, visibilitychange RAF pause, 120Hz deltaTime animations
+ * - Multi-touch activePointerId isolation, pointercancel abort, scaled pointer calibration
+ * - Capacitor App backButton handling, StatusBar theme sync, modal focus trap & Escape key
  */
 (() => {
   const I18N = {
-    ar: {
-      dir: 'rtl',
-      langBtn: 'EN',
-      score: 'النقاط',
-      best: 'القياسي',
-      hintDefault: 'اسحب لربط الجواهر المتشابهة والتصاعد بها (2→2→4→8)',
-      hintHammer: 'اضغط على أي جوهرة لتكسيرها الآن',
-      hintFrozen: 'ادمج جواهر بجانب الخلية المتجمدة لكسر الجليد (+5✦)',
-      hintRetired: (v) => `ترقية رائعة! تم تنظيف كل جواهر ${v} تلقائياً ✨`,
-      hintTheme: (name) => `الثيم الحالي: ${name}`,
-      undo: 'تراجع',
-      hammer: 'مطرقة',
-      shuffle: 'خلط',
-      adFree: '▶ مجاناً',
-      freeCoins: 'عملات مجانية بإعلان مكافأة',
-      banner: 'مساحة البانر الذكي (320×50) — آمنة ومعزولة',
-      goTitle: 'انتهت الحركات!',
-      goDesc: 'شاهد إعلاناً قصيراً لخلط اللوحة ومسح أصغر الجواهر ومواصلة نفس الرقم القياسي!',
-      goScore: 'نقاط الجولة',
-      goMax: 'أعلى جوهرة',
-      revive: 'استمر بالمجان (إعلان مكافأة)',
-      playAgain: 'جولة جديدة',
-      adTitle: 'معاينة إعلان Google AdMob',
-      adSub: 'على Android و iOS عبر Capacitor يظهر هنا إعلان AdMob الحقيقي تلقائياً.',
-      adWait: 'انتظر انتهاء الإعلان...',
-      adClaim: 'استلام المكافأة والمتابعة ✓',
-      adClose: 'إغلاق الإعلان ✓',
-      statsTitle: 'محاكي عائد AdMob',
-      statsNote: 'تتبع حي لنقاط الإعلانات في جلستك الحالية:',
-      statsEst: 'تقدير 10,000 لاعب يومياً:',
-      noUndo: 'لا توجد حركة سابقة للتراجع عنها',
-      comboText: (n) => (n >= 6 ? 'أسطوري! ★' : n >= 4 ? 'مذهل! ⚡' : 'رائع! ✦'),
-      themes: { royal: 'الجوهرة الملكية', desert: 'رمال الذهب', ivory: 'العاج الفاخر' }
-    },
     en: {
       dir: 'ltr',
+      docTitle: 'Hexa Chain — Gem Number Merge',
       langBtn: 'عربي',
+      playBadge: '▶ AD',
       score: 'SCORE',
       best: 'BEST',
       hintDefault: 'Swipe to chain matching gems & level up (2→2→4→8)',
@@ -47,29 +21,89 @@
       hintFrozen: 'Merge next to a frosted gem to break the ice (+5✦)',
       hintRetired: (v) => `Milestone! All ${v} gems upgraded & cleared ✨`,
       hintTheme: (name) => `Theme: ${name}`,
+      adUnavailable: 'Ad unavailable right now — please check your connection',
       undo: 'Undo',
       hammer: 'Hammer',
       shuffle: 'Shuffle',
       adFree: '▶ FREE',
+      tokenReady: 'FREE ×1',
       freeCoins: 'Free Coins via Rewarded Ad',
-      banner: 'Adaptive AdMob Banner (320×50) — Safe Zone',
+      banner: 'Adaptive Banner Safe Zone',
       goTitle: 'Out of Moves!',
       goDesc: 'Watch a short ad to shuffle the board, clear lowest gems, and keep your streak!',
       goScore: 'Round Score',
       goMax: 'Top Gem',
       revive: 'Revive Free (Rewarded Ad)',
       playAgain: 'New Round',
-      adTitle: 'Google AdMob Preview',
-      adSub: 'On Android & iOS via Capacitor, this launches native AdMob automatically.',
+      adTitle: 'Web Demo Ad Preview',
+      adSub: 'Rewarded video preview for web demo mode.',
       adWait: 'Please wait...',
       adClaim: 'Claim Reward & Continue ✓',
       adClose: 'Close Ad ✓',
-      statsTitle: 'AdMob Revenue Simulator',
-      statsNote: 'Live tracking of ad placements triggered in this session:',
-      statsEst: 'Est. at 10K daily players:',
       noUndo: 'No previous move to undo yet',
       comboText: (n) => (n >= 6 ? 'LEGENDARY! ★' : n >= 4 ? 'AWESOME! ⚡' : 'SWEET! ✦'),
-      themes: { royal: 'Royal Obsidian', desert: 'Desert Gold', ivory: 'Ivory Ceramic' }
+      themes: { royal: 'Royal Obsidian', desert: 'Desert Gold', ivory: 'Ivory Ceramic' },
+      aria: {
+        coinQuick: 'Get Free Coins',
+        privacy: 'Privacy Settings',
+        theme: 'Switch Theme',
+        lang: 'Switch Language to Arabic',
+        sound: 'Toggle Sound',
+        restart: 'New Game',
+        board: 'Hexa Chain Game Board',
+        undo: 'Undo last move',
+        hammer: 'Hammer smash gem',
+        shuffle: 'Shuffle board',
+        freeCoins: 'Get 60 free coins via rewarded ad'
+      }
+    },
+    ar: {
+      dir: 'rtl',
+      docTitle: 'Hexa Chain — سلسلة السداسيات',
+      langBtn: 'EN',
+      playBadge: '▶ إعلان',
+      score: 'النقاط',
+      best: 'القياسي',
+      hintDefault: 'اسحب لربط الجواهر المتشابهة والتصاعد بها (2→2→4→8)',
+      hintHammer: 'اضغط على أي جوهرة لتكسيرها الآن',
+      hintFrozen: 'ادمج جواهر بجانب الخلية المتجمدة لكسر الجليد (+5✦)',
+      hintRetired: (v) => `ترقية رائعة! تم تنظيف كل جواهر ${v} تلقائياً ✨`,
+      hintTheme: (name) => `الثيم الحالي: ${name}`,
+      adUnavailable: 'الإعلان غير متاح حالياً — تحقق من اتصال الإنترنت',
+      undo: 'تراجع',
+      hammer: 'مطرقة',
+      shuffle: 'خلط',
+      adFree: '▶ مجاناً',
+      tokenReady: 'مجاناً ×1',
+      freeCoins: 'عملات مجانية بإعلان مكافأة',
+      banner: 'مساحة البانر الذكي الآمنة',
+      goTitle: 'انتهت الحركات!',
+      goDesc: 'شاهد إعلاناً قصيراً لخلط اللوحة ومسح أصغر الجواهر ومواصلة نفس الرقم القياسي!',
+      goScore: 'نقاط الجولة',
+      goMax: 'أعلى جوهرة',
+      revive: 'استمر بالمجان (إعلان مكافأة)',
+      playAgain: 'جولة جديدة',
+      adTitle: 'معاينة إعلان الويب',
+      adSub: 'معاينة إعلان مكافأة لوضع تجربة الويب.',
+      adWait: 'انتظر انتهاء الإعلان...',
+      adClaim: 'استلام المكافأة والمتابعة ✓',
+      adClose: 'إغلاق الإعلان ✓',
+      noUndo: 'لا توجد حركة سابقة للتراجع عنها',
+      comboText: (n) => (n >= 6 ? 'أسطوري! ★' : n >= 4 ? 'مذهل! ⚡' : 'رائع! ✦'),
+      themes: { royal: 'الجوهرة الملكية', desert: 'رمال الذهب', ivory: 'العاج الفاخر' },
+      aria: {
+        coinQuick: 'احصل على عملات مجانية',
+        privacy: 'إعدادات الخصوصية',
+        theme: 'تبديل الثيم',
+        lang: 'تبديل اللغة إلى الإنجليزية',
+        sound: 'تشغيل أو كتم الصوت',
+        restart: 'جولة جديدة',
+        board: 'لوحة لعب سلسلة السداسيات',
+        undo: 'التراجع عن آخر حركة',
+        hammer: 'مطرقة لتكسير جوهرة',
+        shuffle: 'خلط الجواهر على اللوحة',
+        freeCoins: 'احصل على 60 عملة مجاناً بمشاهدة إعلان'
+      }
     }
   };
 
@@ -89,13 +123,36 @@
   };
 
   const THEMES = ['royal', 'desert', 'ivory'];
+  const COSTS = { undo: 25, hammer: 40, shuffle: 50 };
+  const STORAGE_KEY = 'hexa_chain_mobile_v2';
+  const INTERSTITIAL_COOLDOWN_MS = 180000;
+
   let currentThemeIdx = 0;
   let currentLang = 'en';
+  let reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Cached CSS theme colors (refreshed ONLY on applyTheme, zero getComputedStyle in render!)
+  let themeColors = {
+    rim1: '#2b4759',
+    rim2: '#12212c',
+    well: '#09131a',
+    sockFill: '#10202b',
+    sockStroke: 'rgba(148,210,224,0.12)'
+  };
+
+  function isPowerOfTwo(v) {
+    return Number.isInteger(v) && v >= 2 && v <= 1073741824 && (v & (v - 1)) === 0;
+  }
+
+  function formatNum(n) {
+    return Number(n || 0).toLocaleString('en-US');
+  }
 
   function getGemStyle(val) {
-    if (GEM_STYLES[val]) return GEM_STYLES[val];
+    const safeVal = isPowerOfTwo(val) ? val : 2;
+    if (GEM_STYLES[safeVal]) return GEM_STYLES[safeVal];
     const keys = Object.keys(GEM_STYLES).map(Number);
-    return GEM_STYLES[keys[Math.floor(Math.log2(val)) % keys.length]];
+    return GEM_STYLES[keys[Math.floor(Math.log2(safeVal)) % keys.length]];
   }
 
   function formatValue(val) {
@@ -119,32 +176,33 @@
     }
   }
 
-  const COSTS = { undo: 25, hammer: 40, shuffle: 50 };
-  const STORAGE_KEY = 'hexa_chain_mobile_v2';
-
   let state = {
     tiles: {},
     score: 0,
     displayScore: 0,
     best: 0,
     coins: 80,
+    freeHammerReady: false,
     moves: 0,
     minSpawnPower: 1,
     maxTile: 8,
     roundsPlayed: 0,
     lastInterstitialTime: 0,
-    adStats: { rewarded: 0, interstitial: 0 },
     history: null
   };
 
   let chain = [];
   let isDragging = false;
+  let activePointerId = null;
   let pointerPos = { x: 0, y: 0 };
   let hammerMode = false;
   let particles = [];
   let shockwaves = [];
   let floatingTexts = [];
   let screenShake = 0;
+
+  let rafId = null;
+  let lastFrameTime = 0;
 
   const canvas = document.getElementById('board-canvas');
   const ctx = canvas.getContext('2d');
@@ -174,7 +232,7 @@
     if (pRect && pRect.width > 0 && pRect.height > 0) {
       target = Math.floor(Math.min(pRect.width - 4, pRect.height - 4));
     }
-    const newSize = Math.max(260, Math.min(680, target || 380));
+    const newSize = Math.max(240, Math.min(680, target || 360));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (newSize === canvasSize && canvas.width === Math.round(newSize * dpr)) return;
     canvasSize = newSize;
@@ -197,7 +255,7 @@
   function hasAnyValidMove() {
     for (const k of Object.keys(state.tiles)) {
       const a = state.tiles[k];
-      if (a.frozen) continue;
+      if (!a || a.frozen) continue;
       for (const d of AXIAL_DIRS) {
         const b = state.tiles[`${a.q + d.q},${a.r + d.r}`];
         if (b && !b.frozen && b.val === a.val) return true;
@@ -206,20 +264,74 @@
     return false;
   }
 
-  function ensurePlayableStart() {
-    if (!hasAnyValidMove()) {
+  /**
+   * Ensures at least one valid move exists WITHOUT overwriting frozen tiles
+   * and WITHOUT ever downgrading a high-value gem.
+   */
+  function ensurePlayableBoard() {
+    if (hasAnyValidMove()) return;
+
+    let bestPair = null;
+    let bestScore = Infinity;
+
+    for (const k of Object.keys(state.tiles)) {
+      const a = state.tiles[k];
+      if (!a || a.frozen) continue;
+      for (const d of AXIAL_DIRS) {
+        const b = state.tiles[`${a.q + d.q},${a.r + d.r}`];
+        if (!b || b.frozen) continue;
+        // Prefer upgrading the smallest possible pair so board balance stays fair
+        const pairCost = Math.max(a.val, b.val) + Math.min(a.val, b.val);
+        if (pairCost < bestScore) {
+          bestScore = pairCost;
+          bestPair = [a, b];
+        }
+      }
+    }
+
+    // Extreme fallback: if every adjacent pair had at least one frozen tile, thaw the lowest pair
+    if (!bestPair) {
       const a = state.tiles['0,0'];
       const b = state.tiles['1,0'];
-      if (a && b) b.val = a.val;
+      if (a && b) {
+        a.frozen = false;
+        b.frozen = false;
+        bestPair = [a, b];
+      }
+    }
+
+    if (bestPair) {
+      const [a, b] = bestPair;
+      const targetVal = Math.max(a.val, b.val);
+      a.val = targetVal;
+      b.val = targetVal;
+      if (targetVal > state.maxTile) state.maxTile = targetVal;
+    }
+  }
+
+  function syncBoardMaxTile() {
+    let highest = 2;
+    for (const k of Object.keys(state.tiles)) {
+      const v = state.tiles[k].val;
+      if (v > highest) highest = v;
+    }
+    if (highest > state.maxTile) state.maxTile = highest;
+  }
+
+  function checkGameOverAfterChange() {
+    if (!hasAnyValidMove()) {
+      setTimeout(() => {
+        if (!hasAnyValidMove()) openGameOver();
+      }, 380);
     }
   }
 
   function initNewGame(keepEconomy = true) {
     const prevBest = state.best;
     const prevCoins = keepEconomy ? state.coins : 80;
+    const prevFreeHammer = keepEconomy ? state.freeHammerReady : false;
     const prevRounds = state.roundsPlayed;
     const prevInter = state.lastInterstitialTime;
-    const prevStats = { ...state.adStats };
 
     state = {
       tiles: {},
@@ -227,21 +339,24 @@
       displayScore: 0,
       best: prevBest,
       coins: prevCoins,
+      freeHammerReady: prevFreeHammer,
       moves: 0,
       minSpawnPower: 1,
       maxTile: 8,
       roundsPlayed: prevRounds + 1,
       lastInterstitialTime: prevInter,
-      adStats: prevStats,
       history: null
     };
 
     HEX_COORDS.forEach(({ q, r, key }, i) => {
-      state.tiles[key] = { q, r, key, val: randomSpawnValue(), frozen: false, scale: 0.1 + (i % 5) * 0.05 };
+      state.tiles[key] = { q, r, key, val: randomSpawnValue(), frozen: false, scale: reducedMotion ? 1 : 0.15 + (i % 5) * 0.05 };
     });
 
-    ensurePlayableStart();
+    ensurePlayableBoard();
+    syncBoardMaxTile();
     chain = [];
+    isDragging = false;
+    activePointerId = null;
     hammerMode = false;
     updateHammerUI();
     hideModal('modal-gameover');
@@ -258,6 +373,8 @@
     state.history = {
       tiles: copy,
       score: state.score,
+      coins: state.coins,
+      freeHammerReady: state.freeHammerReady,
       moves: state.moves,
       minSpawnPower: state.minSpawnPower,
       maxTile: state.maxTile
@@ -289,19 +406,22 @@
   }
 
   function checkTierRetirement() {
-    const minVal = Math.pow(2, state.minSpawnPower);
-    if (state.maxTile >= minVal * 128) {
+    let lastRetired = 0;
+    while (state.maxTile >= Math.pow(2, state.minSpawnPower) * 128 && state.minSpawnPower < 20) {
+      lastRetired = Math.pow(2, state.minSpawnPower);
       state.minSpawnPower += 1;
+    }
+    if (lastRetired > 0) {
       const newMin = Math.pow(2, state.minSpawnPower);
       Object.values(state.tiles).forEach((t) => {
         if (t.val < newMin) {
           t.val = newMin;
-          t.scale = 1.3;
+          t.scale = reducedMotion ? 1 : 1.28;
           const p = hexToPixel(t.q, t.r);
           spawnGemShards(p.x, p.y, '#fbbf24', 10);
         }
       });
-      showHint(I18N[currentLang].hintRetired(minVal));
+      showHint(I18N[currentLang].hintRetired(lastRetired));
     }
   }
 
@@ -339,7 +459,7 @@
         if (nb && nb.frozen && !visitedThaw.has(nk)) {
           visitedThaw.add(nk);
           nb.frozen = false;
-          nb.scale = 1.25;
+          nb.scale = reducedMotion ? 1 : 1.25;
           thawedCount++;
           coinsEarned += 5;
           const np = hexToPixel(nb.q, nb.r);
@@ -361,7 +481,7 @@
       const tp = hexToPixel(t.q, t.r);
       spawnGemShards(tp.x, tp.y, getGemStyle(t.val).hi, 8);
       t.val = randomSpawnValue();
-      t.scale = 0.15;
+      t.scale = reducedMotion ? 1 : 0.15;
       if (shouldSpawnFrost && !frostPlaced && countFrozen() < 2) {
         t.frozen = true;
         frostPlaced = true;
@@ -372,7 +492,7 @@
     }
 
     lastTile.val = resultVal;
-    lastTile.scale = 1.32;
+    lastTile.scale = reducedMotion ? 1 : 1.32;
 
     const resStyle = getGemStyle(resultVal);
     window.HexaAudio.playMerge(chainLen);
@@ -383,7 +503,7 @@
 
     if (chainLen >= 4) {
       spawnFloatingText(lastPos.x, lastPos.y - 38, I18N[currentLang].comboText(chainLen), '#fcd34d');
-      screenShake = Math.min(7, chainLen * 1.1);
+      if (!reducedMotion) screenShake = Math.min(7, chainLen * 1.1);
     }
 
     checkTierRetirement();
@@ -391,30 +511,22 @@
     updateChainBadge();
     updateHUD();
     saveState();
-
-    if (!hasAnyValidMove()) {
-      setTimeout(() => {
-        if (!hasAnyValidMove()) openGameOver();
-      }, 440);
-    }
+    checkGameOverAfterChange();
   }
 
   function triggerRewarded(callback) {
-    window.HexaAds.showRewarded(I18N[currentLang], () => {
-      state.adStats.rewarded += 1;
-      updateAdStatsUI();
-      saveState();
-      callback();
-    });
+    window.HexaAds.showRewarded(
+      I18N[currentLang],
+      () => callback(),
+      () => showHint(I18N[currentLang].adUnavailable)
+    );
   }
 
   function maybeShowInterstitial(afterFn) {
-    const cooldownPassed = Date.now() - state.lastInterstitialTime >= 180000;
+    const cooldownPassed = Date.now() - state.lastInterstitialTime >= INTERSTITIAL_COOLDOWN_MS;
     if (state.roundsPlayed >= 2 && cooldownPassed) {
       window.HexaAds.showInterstitial(I18N[currentLang], () => {
-        state.adStats.interstitial += 1;
         state.lastInterstitialTime = Date.now();
-        updateAdStatsUI();
         saveState();
         afterFn();
       });
@@ -428,23 +540,30 @@
       showHint(I18N[currentLang].noUndo);
       return;
     }
-    const apply = () => {
-      state.tiles = state.history.tiles;
-      state.score = state.history.score;
+
+    const apply = (paidWithCoins) => {
+      const snap = state.history;
+      state.tiles = snap.tiles;
+      state.score = snap.score;
       state.displayScore = state.score;
-      state.moves = state.history.moves;
-      state.minSpawnPower = state.history.minSpawnPower;
-      state.maxTile = state.history.maxTile;
+      // Restore pre-move coins so players cannot farm merge coins with Undo
+      state.coins = Math.max(0, snap.coins - (paidWithCoins ? COSTS.undo : 0));
+      state.freeHammerReady = Boolean(snap.freeHammerReady);
+      state.moves = snap.moves;
+      state.minSpawnPower = snap.minSpawnPower;
+      state.maxTile = snap.maxTile;
       state.history = null;
+      hammerMode = false;
+      updateHammerUI();
       window.HexaAudio.playNote(2);
       updateHUD();
       saveState();
     };
+
     if (state.coins >= COSTS.undo) {
-      state.coins -= COSTS.undo;
-      apply();
+      apply(true);
     } else {
-      triggerRewarded(apply);
+      triggerRewarded(() => apply(false));
     }
   }
 
@@ -454,61 +573,76 @@
       updateHammerUI();
       return;
     }
-    if (state.coins >= COSTS.hammer) {
+    if (state.freeHammerReady || state.coins >= COSTS.hammer) {
       hammerMode = true;
       updateHammerUI();
     } else {
+      // Grant a dedicated 1-use freeHammerReady token — NEVER raw coins!
       triggerRewarded(() => {
-        state.coins += COSTS.hammer;
+        state.freeHammerReady = true;
         hammerMode = true;
         updateHUD();
         updateHammerUI();
+        saveState();
       });
     }
   }
 
   function applyHammerOn(tile) {
     saveSnapshot();
-    state.coins = Math.max(0, state.coins - COSTS.hammer);
+    if (state.freeHammerReady) {
+      state.freeHammerReady = false;
+    } else {
+      state.coins = Math.max(0, state.coins - COSTS.hammer);
+    }
     const p = hexToPixel(tile.q, tile.r);
     spawnGemShards(p.x, p.y, '#fb7185', 22);
     spawnShockwave(p.x, p.y, '#fb7185', hexRadius * 2);
     window.HexaAudio.playSmash();
-    screenShake = 6;
+    if (!reducedMotion) screenShake = 6;
     tile.frozen = false;
     tile.val = randomSpawnValue();
-    tile.scale = 0.2;
+    tile.scale = reducedMotion ? 1 : 0.2;
     hammerMode = false;
     updateHammerUI();
     updateHUD();
     saveState();
+    // Prevent soft-lock if smashing a tile leaves zero valid moves
+    checkGameOverAfterChange();
+  }
+
+  function shuffleBoardTiles() {
+    const keys = Object.keys(state.tiles);
+    const vals = keys.map((k) => ({ val: state.tiles[k].val, frozen: state.tiles[k].frozen }));
+    for (let i = vals.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [vals[i], vals[j]] = [vals[j], vals[i]];
+    }
+    keys.forEach((k, idx) => {
+      state.tiles[k].val = vals[idx].val;
+      state.tiles[k].frozen = vals[idx].frozen;
+      state.tiles[k].scale = reducedMotion ? 1 : 0.35;
+    });
   }
 
   function useShuffle() {
-    const apply = () => {
+    const apply = (paidWithCoins) => {
       saveSnapshot();
-      const keys = Object.keys(state.tiles);
-      const vals = keys.map((k) => ({ val: state.tiles[k].val, frozen: state.tiles[k].frozen }));
-      for (let i = vals.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [vals[i], vals[j]] = [vals[j], vals[i]];
-      }
-      keys.forEach((k, idx) => {
-        state.tiles[k].val = vals[idx].val;
-        state.tiles[k].frozen = vals[idx].frozen;
-        state.tiles[k].scale = 0.35;
-      });
-      ensurePlayableStart();
+      if (paidWithCoins) state.coins = Math.max(0, state.coins - COSTS.shuffle);
+      hammerMode = false;
+      updateHammerUI();
+      shuffleBoardTiles();
+      ensurePlayableBoard();
+      syncBoardMaxTile();
       spawnShockwave(centerX, centerY, '#34d399', canvasSize * 0.45);
       window.HexaAudio.playMerge(3);
       updateHUD();
       saveState();
     };
     if (state.coins >= COSTS.shuffle) {
-      state.coins -= COSTS.shuffle;
-      apply();
+      apply(true);
     } else {
-      triggerRewarded(apply);
+      triggerRewarded(() => apply(false));
     }
   }
 
@@ -519,9 +653,12 @@
       Object.values(state.tiles).forEach((t) => {
         t.frozen = false;
         if (t.val === minV) t.val = minV * 2;
-        t.scale = 0.35;
       });
-      ensurePlayableStart();
+      // Actually shuffle board to match modal description
+      shuffleBoardTiles();
+      ensurePlayableBoard();
+      syncBoardMaxTile();
+      checkTierRetirement();
       spawnShockwave(centerX, centerY, '#fbbf24', canvasSize * 0.48);
       window.HexaAudio.playMerge(5);
       updateHUD();
@@ -530,6 +667,7 @@
   }
 
   function spawnGemShards(x, y, color, count) {
+    if (reducedMotion) return;
     for (let i = 0; i < count; i++) {
       const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
       const speed = 1.8 + Math.random() * 4.4;
@@ -548,16 +686,22 @@
   }
 
   function spawnShockwave(x, y, color, maxR) {
+    if (reducedMotion) return;
     shockwaves.push({ x, y, r: hexRadius * 0.4, maxR, color, alpha: 0.85 });
   }
 
   function spawnFloatingText(x, y, text, color) {
-    floatingTexts.push({ x, y, text, color, alpha: 1, vy: -1.15, scale: 0.8 });
+    floatingTexts.push({ x, y, text, color, alpha: 1, vy: -1.15, scale: 0.85 });
   }
 
   function getPointerCanvasPos(e) {
     const rect = canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    const scaleX = rect.width > 0 ? canvasSize / rect.width : 1;
+    const scaleY = rect.height > 0 ? canvasSize / rect.height : 1;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY
+    };
   }
 
   function hitTestHex(px, py) {
@@ -576,6 +720,7 @@
   }
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (activePointerId !== null) return; // Ignore secondary multi-touch fingers
     e.preventDefault();
     try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
     pointerPos = getPointerCanvasPos(e);
@@ -589,6 +734,7 @@
       showHint(I18N[currentLang].hintFrozen);
       return;
     }
+    activePointerId = e.pointerId;
     isDragging = true;
     chain = [tile.key];
     window.HexaAudio.playNote(0);
@@ -596,7 +742,7 @@
   });
 
   window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
+    if (!isDragging || e.pointerId !== activePointerId) return;
     e.preventDefault();
     pointerPos = getPointerCanvasPos(e);
     const tile = hitTestHex(pointerPos.x, pointerPos.y);
@@ -614,13 +760,21 @@
     }
   });
 
-  const finishDrag = () => {
-    if (!isDragging) return;
+  window.addEventListener('pointerup', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
     isDragging = false;
+    activePointerId = null;
     executeChain();
-  };
-  window.addEventListener('pointerup', finishDrag);
-  window.addEventListener('pointercancel', finishDrag);
+  });
+
+  window.addEventListener('pointercancel', (e) => {
+    if (!isDragging || e.pointerId !== activePointerId) return;
+    // Cancel active swipe cleanly on OS interruption without merging
+    isDragging = false;
+    activePointerId = null;
+    chain = [];
+    updateChainBadge();
+  });
 
   function drawRoundedHex(x, y, radius, cornerRatio = 0.22, rotationDeg = -30) {
     const pts = [];
@@ -644,29 +798,41 @@
     ctx.closePath();
   }
 
-  function getStageVar(name) {
-    return getComputedStyle(document.getElementById('game-stage')).getPropertyValue(name).trim();
+  function cacheThemeColors() {
+    const style = getComputedStyle(document.getElementById('game-stage'));
+    themeColors = {
+      rim1: style.getPropertyValue('--board-rim-1').trim() || '#2b4759',
+      rim2: style.getPropertyValue('--board-rim-2').trim() || '#12212c',
+      well: style.getPropertyValue('--board-well').trim() || '#09131a',
+      sockFill: style.getPropertyValue('--socket-fill').trim() || '#10202b',
+      sockStroke: style.getPropertyValue('--socket-stroke').trim() || 'rgba(148,210,224,0.12)'
+    };
   }
 
   function render(time) {
+    if (document.hidden) {
+      rafId = null;
+      return;
+    }
+
+    const dt = lastFrameTime ? Math.min(2.5, Math.max(0.25, (time - lastFrameTime) / 16.667)) : 1;
+    lastFrameTime = time;
+
     ctx.clearRect(0, 0, canvasSize, canvasSize);
 
     if (state.displayScore < state.score) {
       const diff = state.score - state.displayScore;
-      state.displayScore += Math.max(1, Math.ceil(diff * 0.18));
-      document.getElementById('val-score').textContent = state.displayScore.toLocaleString();
+      const step = reducedMotion ? diff : Math.max(1, Math.ceil(diff * Math.min(1, 0.18 * dt)));
+      state.displayScore = Math.min(state.score, state.displayScore + step);
+      document.getElementById('val-score').textContent = formatNum(state.displayScore);
     }
 
-    const rim1 = getStageVar('--board-rim-1') || '#2b4759';
-    const rim2 = getStageVar('--board-rim-2') || '#12212c';
-    const well = getStageVar('--board-well') || '#09131a';
-    const sockFill = getStageVar('--socket-fill') || '#10202b';
-    const sockStroke = getStageVar('--socket-stroke') || 'rgba(148,210,224,0.12)';
+    const { rim1, rim2, well, sockFill, sockStroke } = themeColors;
 
     ctx.save();
-    if (screenShake > 0.2) {
+    if (!reducedMotion && screenShake > 0.2) {
       ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
-      screenShake *= 0.84;
+      screenShake *= Math.pow(0.84, dt);
     } else {
       screenShake = 0;
     }
@@ -708,13 +874,15 @@
       }
     }
 
+    const lerpRate = reducedMotion ? 1 : 1 - Math.pow(1 - 0.24, dt);
+
     for (const key in state.tiles) {
       const tile = state.tiles[key];
       const p = hexToPixel(tile.q, tile.r);
       const isSelected = chain.includes(key);
       const isCandidate = validNextKeys.has(key);
 
-      tile.scale += ((isSelected ? 1.08 : 1.0) - tile.scale) * 0.24;
+      tile.scale += ((isSelected ? 1.08 : 1.0) - tile.scale) * lerpRate;
       const r = hexRadius * 0.88 * tile.scale;
       const gStyle = getGemStyle(tile.val);
       const py = p.y + (isSelected ? -2.5 : 0);
@@ -751,7 +919,7 @@
         ctx.lineWidth = 1.2;
         ctx.stroke();
       }
-      if (tile.val >= 128) {
+      if (!reducedMotion && tile.val >= 128) {
         const sweep = ((time * 0.07 + tile.q * 40) % 240) - 120;
         ctx.strokeStyle = 'rgba(255,255,255,0.28)';
         ctx.lineWidth = r * 0.26;
@@ -878,10 +1046,11 @@
       }
     }
 
+    const shockLerp = 1 - Math.pow(1 - 0.18, dt);
     for (let i = shockwaves.length - 1; i >= 0; i--) {
       const sw = shockwaves[i];
-      sw.r += (sw.maxR - sw.r) * 0.18;
-      sw.alpha -= 0.042;
+      sw.r += (sw.maxR - sw.r) * shockLerp;
+      sw.alpha -= 0.042 * dt;
       if (sw.alpha <= 0) { shockwaves.splice(i, 1); continue; }
       ctx.save();
       ctx.globalAlpha = sw.alpha;
@@ -893,12 +1062,15 @@
       ctx.restore();
     }
 
+    const dragPow = Math.pow(0.94, dt);
     for (let i = particles.length - 1; i >= 0; i--) {
       const pt = particles[i];
-      pt.x += pt.vx; pt.y += pt.vy;
-      pt.vx *= 0.94; pt.vy *= 0.94;
-      pt.rot += pt.vrot;
-      pt.alpha -= pt.decay;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= dragPow;
+      pt.vy *= dragPow;
+      pt.rot += pt.vrot * dt;
+      pt.alpha -= pt.decay * dt;
       if (pt.alpha <= 0) { particles.splice(i, 1); continue; }
       ctx.save();
       ctx.translate(pt.x, pt.y);
@@ -917,9 +1089,9 @@
 
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
-      ft.y += ft.vy;
-      ft.alpha -= 0.019;
-      ft.scale += (1.05 - ft.scale) * 0.2;
+      ft.y += ft.vy * dt;
+      ft.alpha -= 0.019 * dt;
+      ft.scale += (1.05 - ft.scale) * lerpRate;
       if (ft.alpha <= 0) { floatingTexts.splice(i, 1); continue; }
       ctx.save();
       ctx.translate(ft.x, ft.y);
@@ -935,26 +1107,54 @@
     }
 
     ctx.restore();
-    requestAnimationFrame(render);
+    rafId = requestAnimationFrame(render);
   }
 
-  function setBoosterPrice(id, cost, t) {
+  function startRenderLoop() {
+    if (rafId !== null || document.hidden) return;
+    lastFrameTime = 0;
+    rafId = requestAnimationFrame(render);
+  }
+
+  function stopRenderLoop() {
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopRenderLoop();
+    else startRenderLoop();
+  });
+
+  function setBoosterPrice(id, cost, t, hasFreeToken = false) {
     const el = document.getElementById(id);
-    if (state.coins >= cost) {
+    el.classList.remove('is-ad', 'is-token');
+    if (hasFreeToken) {
+      el.textContent = t.tokenReady;
+      el.classList.add('is-token');
+    } else if (state.coins >= cost) {
       el.textContent = `✦ ${cost}`;
-      el.classList.remove('is-ad');
     } else {
       el.textContent = t.adFree;
       el.classList.add('is-ad');
     }
   }
 
+  function computeMilestoneProgress() {
+    const nextGem = state.maxTile * 2;
+    const vals = Object.values(state.tiles).map((t) => t.val).sort((a, b) => b - a);
+    const topTwoSum = (vals[0] || 0) + (vals[1] || 0);
+    return Math.min(96, Math.max(10, Math.round((topTwoSum / nextGem) * 100)));
+  }
+
   function updateHUD() {
     const t = I18N[currentLang];
-    document.getElementById('val-best').textContent = state.best.toLocaleString();
-    document.getElementById('val-coins').textContent = state.coins.toLocaleString();
+    document.getElementById('val-best').textContent = formatNum(state.best);
+    document.getElementById('val-coins').textContent = formatNum(state.coins);
     if (state.displayScore >= state.score) {
-      document.getElementById('val-score').textContent = state.score.toLocaleString();
+      document.getElementById('val-score').textContent = formatNum(state.score);
     }
 
     const curGem = state.maxTile;
@@ -966,12 +1166,11 @@
     nextEl.textContent = formatValue(nextGem);
     nextEl.style.background = getGemStyle(nextGem).mid;
 
-    const progressPct = Math.min(96, Math.max(12, ((state.score % (nextGem * 6)) / (nextGem * 6)) * 100));
-    document.getElementById('milestone-fill').style.width = progressPct + '%';
+    document.getElementById('milestone-fill').style.width = `${computeMilestoneProgress()}%`;
 
-    setBoosterPrice('cost-undo', COSTS.undo, t);
-    setBoosterPrice('cost-hammer', COSTS.hammer, t);
-    setBoosterPrice('cost-shuffle', COSTS.shuffle, t);
+    setBoosterPrice('cost-undo', COSTS.undo, t, false);
+    setBoosterPrice('cost-hammer', COSTS.hammer, t, state.freeHammerReady);
+    setBoosterPrice('cost-shuffle', COSTS.shuffle, t, false);
   }
 
   function updateChainBadge() {
@@ -999,6 +1198,12 @@
     if (hammerMode) banner.textContent = I18N[currentLang].hintHammer;
   }
 
+  function syncSoundIcon() {
+    const on = window.HexaAudio.isEnabled();
+    document.getElementById('icon-sound-on').classList.toggle('hidden', !on);
+    document.getElementById('icon-sound-off').classList.toggle('hidden', on);
+  }
+
   let hintTimer = null;
   function showHint(msg) {
     const el = document.getElementById('status-hint');
@@ -1009,33 +1214,53 @@
     }, 3400);
   }
 
+  let lastFocusedEl = null;
   function openGameOver() {
-    document.getElementById('go-score-val').textContent = state.score.toLocaleString();
+    lastFocusedEl = document.activeElement;
+    document.getElementById('go-score-val').textContent = formatNum(state.score);
     document.getElementById('go-max-val').textContent = formatValue(state.maxTile);
-    document.getElementById('modal-gameover').classList.remove('hidden');
+    const modal = document.getElementById('modal-gameover');
+    modal.classList.remove('hidden');
+    document.getElementById('btn-revive-ad').focus();
   }
 
   function hideModal(id) {
-    document.getElementById(id).classList.add('hidden');
+    const modal = document.getElementById(id);
+    if (!modal || modal.classList.contains('hidden')) return;
+    modal.classList.add('hidden');
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      lastFocusedEl.focus();
+      lastFocusedEl = null;
+    }
   }
 
-  function updateAdStatsUI() {
-    document.getElementById('stat-rewarded').textContent = state.adStats.rewarded;
-    document.getElementById('stat-inter').textContent = state.adStats.interstitial;
+  function syncNativeStatusBar(themeName) {
+    try {
+      const StatusBar = window.Capacitor?.Plugins?.StatusBar;
+      if (StatusBar && typeof StatusBar.setStyle === 'function') {
+        Promise.resolve(StatusBar.setStyle({ style: themeName === 'ivory' ? 'LIGHT' : 'DARK' })).catch(() => {});
+      }
+    } catch (_) {}
   }
 
-  function applyTheme(idx) {
-    currentThemeIdx = idx % THEMES.length;
-    document.getElementById('game-stage').setAttribute('data-theme', THEMES[currentThemeIdx]);
-    saveState();
+  function applyTheme(idx, persist = true) {
+    currentThemeIdx = ((idx % THEMES.length) + THEMES.length) % THEMES.length;
+    const themeName = THEMES[currentThemeIdx];
+    document.getElementById('game-stage').setAttribute('data-theme', themeName);
+    cacheThemeColors();
+    syncNativeStatusBar(themeName);
+    if (persist) saveState();
   }
 
   function applyLanguage(lang) {
-    currentLang = lang;
-    const t = I18N[lang];
+    currentLang = lang === 'ar' ? 'ar' : 'en';
+    const t = I18N[currentLang];
     document.documentElement.dir = t.dir;
-    document.documentElement.lang = lang;
+    document.documentElement.lang = currentLang;
+    document.title = t.docTitle;
+
     document.getElementById('btn-lang').textContent = t.langBtn;
+    document.getElementById('lbl-play-badge').textContent = t.playBadge;
     document.getElementById('lbl-score').textContent = t.score;
     document.getElementById('lbl-best').textContent = t.best;
     document.getElementById('status-hint').textContent = t.hintDefault;
@@ -1052,9 +1277,26 @@
     document.getElementById('btn-play-again').textContent = t.playAgain;
     document.getElementById('ad-sim-title').textContent = t.adTitle;
     document.getElementById('ad-sim-sub').textContent = t.adSub;
-    document.getElementById('stats-title').textContent = t.statsTitle;
-    document.getElementById('stats-note').textContent = t.statsNote;
-    document.getElementById('stats-est-lbl').textContent = t.statsEst;
+
+    // Translate all accessible titles & aria-labels
+    const setMeta = (id, text) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute('aria-label', text);
+      if (el.hasAttribute('title')) el.setAttribute('title', text);
+    };
+    setMeta('btn-coin-quick', t.aria.coinQuick);
+    setMeta('btn-privacy', t.aria.privacy);
+    setMeta('btn-theme', t.aria.theme);
+    setMeta('btn-lang', t.aria.lang);
+    setMeta('btn-sound', t.aria.sound);
+    setMeta('btn-restart', t.aria.restart);
+    setMeta('board-canvas', t.aria.board);
+    setMeta('btn-undo', t.aria.undo);
+    setMeta('btn-hammer', t.aria.hammer);
+    setMeta('btn-shuffle', t.aria.shuffle);
+    setMeta('btn-free-coins', t.aria.freeCoins);
+
     updateHUD();
     updateHammerUI();
   }
@@ -1066,11 +1308,12 @@
         score: state.score,
         best: state.best,
         coins: state.coins,
+        freeHammerReady: state.freeHammerReady,
         moves: state.moves,
         minSpawnPower: state.minSpawnPower,
         maxTile: state.maxTile,
         roundsPlayed: state.roundsPlayed,
-        adStats: state.adStats,
+        lastInterstitialTime: state.lastInterstitialTime,
         themeIdx: currentThemeIdx,
         lang: currentLang
       }));
@@ -1080,23 +1323,116 @@
   function loadState() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-      if (!saved || !saved.tiles || Object.keys(saved.tiles).length !== HEX_COORDS.length) return false;
-      state.tiles = saved.tiles;
-      state.score = saved.score || 0;
+      if (!saved || typeof saved !== 'object' || !saved.tiles || typeof saved.tiles !== 'object') {
+        return false;
+      }
+
+      // Strict board integrity validation against corrupted localStorage
+      const validatedTiles = {};
+      for (const { q, r, key } of HEX_COORDS) {
+        const raw = saved.tiles[key];
+        if (!raw || typeof raw !== 'object' || !isPowerOfTwo(raw.val)) {
+          return false;
+        }
+        validatedTiles[key] = {
+          q,
+          r,
+          key,
+          val: raw.val,
+          frozen: Boolean(raw.frozen),
+          scale: 1
+        };
+      }
+
+      const validNum = (n, min = 0) => typeof n === 'number' && Number.isFinite(n) && n >= min;
+      if (!validNum(saved.score) || !validNum(saved.best) || !validNum(saved.coins)) {
+        return false;
+      }
+
+      // Restore language BEFORE applying theme (and never persist during hydration)
+      if (saved.lang === 'ar' || saved.lang === 'en') {
+        currentLang = saved.lang;
+      }
+
+      state.tiles = validatedTiles;
+      state.score = Math.floor(saved.score);
       state.displayScore = state.score;
-      state.best = saved.best || 0;
-      state.coins = typeof saved.coins === 'number' ? saved.coins : 80;
-      state.moves = saved.moves || 0;
-      state.minSpawnPower = saved.minSpawnPower || 1;
-      state.maxTile = saved.maxTile || 8;
-      state.roundsPlayed = saved.roundsPlayed || 1;
-      state.adStats = saved.adStats || { rewarded: 0, interstitial: 0 };
-      if (typeof saved.themeIdx === 'number') applyTheme(saved.themeIdx);
-      if (saved.lang === 'ar' || saved.lang === 'en') currentLang = saved.lang;
+      state.best = Math.max(state.score, Math.floor(saved.best));
+      state.coins = Math.floor(saved.coins);
+      state.freeHammerReady = Boolean(saved.freeHammerReady);
+      state.moves = validNum(saved.moves) ? Math.floor(saved.moves) : 0;
+      state.minSpawnPower = validNum(saved.minSpawnPower, 1) && saved.minSpawnPower <= 20
+        ? Math.floor(saved.minSpawnPower)
+        : 1;
+      state.maxTile = isPowerOfTwo(saved.maxTile) ? saved.maxTile : 8;
+      state.roundsPlayed = validNum(saved.roundsPlayed, 1) ? Math.floor(saved.roundsPlayed) : 1;
+      state.lastInterstitialTime = validNum(saved.lastInterstitialTime) ? saved.lastInterstitialTime : 0;
+      state.history = null;
+
+      syncBoardMaxTile();
+
+      if (typeof saved.themeIdx === 'number' && Number.isInteger(saved.themeIdx)) {
+        applyTheme(saved.themeIdx, false);
+      } else {
+        cacheThemeColors();
+      }
       return true;
     } catch (_) {
       return false;
     }
+  }
+
+  // Keyboard Accessibility: Escape & Tab focus trapping inside modals
+  document.addEventListener('keydown', (e) => {
+    const goModal = document.getElementById('modal-gameover');
+    if (goModal && !goModal.classList.contains('hidden')) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        hideModal('modal-gameover');
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusables = goModal.querySelectorAll('button:not(:disabled)');
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      }
+    } else if (e.key === 'Escape' && hammerMode) {
+      hammerMode = false;
+      updateHammerUI();
+    }
+  });
+
+  // Android Hardware Back Button via @capacitor/app
+  function setupAndroidBackButton() {
+    const AppPlugin = window.Capacitor?.Plugins?.App;
+    if (!AppPlugin || typeof AppPlugin.addListener !== 'function') return;
+    AppPlugin.addListener('backButton', () => {
+      if (window.HexaAds.isShowing()) return;
+      const goModal = document.getElementById('modal-gameover');
+      if (goModal && !goModal.classList.contains('hidden')) {
+        hideModal('modal-gameover');
+        return;
+      }
+      if (hammerMode) {
+        hammerMode = false;
+        updateHammerUI();
+        return;
+      }
+      if (typeof AppPlugin.minimizeApp === 'function') {
+        AppPlugin.minimizeApp().catch(() => AppPlugin.exitApp?.());
+      } else {
+        AppPlugin.exitApp?.();
+      }
+    });
   }
 
   const grantFreeCoins = () => {
@@ -1123,32 +1459,39 @@
     maybeShowInterstitial(() => initNewGame(true));
   });
   document.getElementById('btn-sound').addEventListener('click', () => {
-    const on = window.HexaAudio.toggle();
-    document.getElementById('icon-sound-on').classList.toggle('hidden', !on);
-    document.getElementById('icon-sound-off').classList.toggle('hidden', on);
+    window.HexaAudio.toggle();
+    syncSoundIcon();
   });
   document.getElementById('btn-theme').addEventListener('click', () => {
-    applyTheme(currentThemeIdx + 1);
+    applyTheme(currentThemeIdx + 1, true);
     showHint(I18N[currentLang].hintTheme(I18N[currentLang].themes[THEMES[currentThemeIdx]]));
   });
   document.getElementById('btn-lang').addEventListener('click', () => {
     applyLanguage(currentLang === 'en' ? 'ar' : 'en');
     saveState();
   });
-  document.getElementById('btn-ads-stats').addEventListener('click', () => {
-    updateAdStatsUI();
-    document.getElementById('modal-stats').classList.remove('hidden');
+  document.getElementById('btn-privacy').addEventListener('click', () => {
+    window.HexaAds.openPrivacyOptions();
   });
-  document.getElementById('btn-close-stats').addEventListener('click', () => hideModal('modal-stats'));
   window.addEventListener('resize', resizeCanvas);
 
+  // Boot
   resizeCanvas();
-  if (!loadState()) initNewGame(false);
-  else {
+  cacheThemeColors();
+  syncSoundIcon();
+  if (!loadState()) {
+    initNewGame(false);
+  } else {
     updateHUD();
-    updateAdStatsUI();
+    checkGameOverAfterChange();
   }
   applyLanguage(currentLang);
-  window.HexaAds.init();
-  requestAnimationFrame(render);
+  setupAndroidBackButton();
+  window.HexaAds.init({
+    onPrivacyRequirementChange: (required) => {
+      document.getElementById('btn-privacy').classList.toggle('hidden', !required);
+    },
+    onBannerResize: () => resizeCanvas()
+  });
+  startRenderLoop();
 })();

@@ -1,11 +1,19 @@
-name: Build Android APK & AAB
+name: Build Android APK & Signed Release AAB
 
 on:
   workflow_dispatch:
     inputs:
+      build_type:
+        description: 'Build type (debug APK for testing, or release signed AAB for Google Play)'
+        required: true
+        default: 'debug'
+        type: choice
+        options:
+          - debug
+          - release
       admob_app_id:
-        description: 'Android AdMob App ID (uses Google Test App ID if left default)'
-        required: false
+        description: 'Android AdMob App ID (ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY)'
+        required: true
         default: 'ca-app-pub-3940256099942544~3347511713'
 
 jobs:
@@ -14,6 +22,32 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Validate AdMob App ID & Release Readiness
+        env:
+          ADMOB_APP_ID: ${{ github.event.inputs.admob_app_id }}
+          BUILD_TYPE: ${{ github.event.inputs.build_type }}
+        run: |
+          python3 - << 'EOF'
+          import os, re, sys
+
+          app_id = os.environ["ADMOB_APP_ID"].strip()
+          build_type = os.environ["BUILD_TYPE"].strip()
+
+          if not re.fullmatch(r"ca-app-pub-\d{16}~\d{10}", app_id):
+              print(f"ERROR: Invalid ADMOB_APP_ID format: '{app_id}'. Expected ca-app-pub-16digits~10digits.")
+              sys.exit(1)
+
+          if build_type == "release":
+              if app_id.startswith("ca-app-pub-3940256099942544"):
+                  print("ERROR: Release build cannot use Google's Test AdMob App ID.")
+                  sys.exit(1)
+              ads_js = open("www/ads.js", encoding="utf-8").read()
+              if "const IS_TESTING = true;" in ads_js or "REPLACE_ANDROID_" in ads_js:
+                  print("ERROR: Set IS_TESTING = false and configure real PRODUCTION_IDS in www/ads.js before building a release AAB.")
+                  sys.exit(1)
+          print(f"Validated {build_type} build with AdMob App ID.")
+          EOF
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -32,26 +66,87 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Generate Android Launcher Icons from store-assets/app-icon-1024x1024.png
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'EOF'
+          import os
+          from PIL import Image, ImageDraw
+
+          src = Image.open("store-assets/app-icon-1024x1024.png").convert("RGBA")
+          densities = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          res_root = "android/app/src/main/res"
+
+          for folder, size in densities.items():
+              out_dir = os.path.join(res_root, folder)
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((size, size), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+              resized.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+              mask = Image.new("L", (size, size), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
+              rounded = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+              rounded.paste(resized, (0, 0), mask)
+              rounded.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+          print("Generated Android launcher icons successfully.")
+          EOF
+
       - name: Inject AdMob Application ID into AndroidManifest.xml
         env:
           ADMOB_APP_ID: ${{ github.event.inputs.admob_app_id }}
         run: |
-          python3 -c "
+          python3 - << 'EOF'
           import os
-          p = 'android/app/src/main/AndroidManifest.xml'
-          s = open(p).read()
-          tag = f'        <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"{os.environ[\"ADMOB_APP_ID\"]}\" />\n'
-          if 'com.google.android.gms.ads.APPLICATION_ID' not in s:
-              s = s.replace('</application>', tag + '    </application>')
-              open(p, 'w').write(s)
-          "
+          p = "android/app/src/main/AndroidManifest.xml"
+          s = open(p, encoding="utf-8").read()
+          tag = f'        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="{os.environ["ADMOB_APP_ID"].strip()}" />\n'
+          if "com.google.android.gms.ads.APPLICATION_ID" not in s:
+              s = s.replace("</application>", tag + "    </application>")
+              open(p, "w", encoding="utf-8").write(s)
+          EOF
 
-      - name: Build Debug APK (Ready to install & test on Android phones)
+      - name: Build Debug APK
+        if: github.event.inputs.build_type == 'debug'
         working-directory: android
         run: ./gradlew assembleDebug
 
       - name: Upload Debug APK Artifact
+        if: github.event.inputs.build_type == 'debug'
         uses: actions/upload-artifact@v4
         with:
           name: hexa-chain-android-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Decode Keystore & Build Signed Release AAB
+        if: github.event.inputs.build_type == 'release'
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ] || [ -z "$KEYSTORE_PASS" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASS" ]; then
+            echo "ERROR: Missing Android signing secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD)."
+            exit 1
+          fi
+          echo "$KEYSTORE_B64" | base64 --decode > android/release.keystore
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$PWD/release.keystore" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASS" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASS"
+
+      - name: Upload Signed Release AAB Artifact
+        if: github.event.inputs.build_type == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: hexa-chain-android-release-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab

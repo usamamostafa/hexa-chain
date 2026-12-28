@@ -1,3 +1,9 @@
-# Replace pub-0000000000000000 with your real Google AdMob Publisher ID
-# Found in AdMob Console -> Settings -> Account Information -> Publisher ID
+# IMPORTANT: Google AdMob crawls app-ads.txt ONLY at the ROOT of your developer domain
+# (for example: https://usamamostafa.github.io/app-ads.txt or https://yourdomain.com/app-ads.txt),
+# NOT under a project subpath like /hexa-chain/app-ads.txt!
+#
+# Before store launch:
+# 1. Replace pub-0000000000000000 below with your real AdMob Publisher ID.
+# 2. Publish this file at the root of your developer website listed in Google Play & App Store
+#    (e.g., inside a repository named `usamamostafa.github.io` at `/app-ads.txt`).
 google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
