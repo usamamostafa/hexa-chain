@@ -90,7 +90,7 @@
 
   const THEMES = ['royal', 'desert', 'ivory'];
   let currentThemeIdx = 0;
-  let currentLang = 'ar';
+  let currentLang = 'en';
 
   function getGemStyle(val) {
     if (GEM_STYLES[val]) return GEM_STYLES[val];
@@ -1071,7 +1071,8 @@
         maxTile: state.maxTile,
         roundsPlayed: state.roundsPlayed,
         adStats: state.adStats,
-        themeIdx: currentThemeIdx
+        themeIdx: currentThemeIdx,
+        lang: currentLang
       }));
     } catch (_) {}
   }
@@ -1091,6 +1092,7 @@
       state.roundsPlayed = saved.roundsPlayed || 1;
       state.adStats = saved.adStats || { rewarded: 0, interstitial: 0 };
       if (typeof saved.themeIdx === 'number') applyTheme(saved.themeIdx);
+      if (saved.lang === 'ar' || saved.lang === 'en') currentLang = saved.lang;
       return true;
     } catch (_) {
       return false;
@@ -1130,7 +1132,8 @@
     showHint(I18N[currentLang].hintTheme(I18N[currentLang].themes[THEMES[currentThemeIdx]]));
   });
   document.getElementById('btn-lang').addEventListener('click', () => {
-    applyLanguage(currentLang === 'ar' ? 'en' : 'ar');
+    applyLanguage(currentLang === 'en' ? 'ar' : 'en');
+    saveState();
   });
   document.getElementById('btn-ads-stats').addEventListener('click', () => {
     updateAdStatsUI();
@@ -1145,7 +1148,7 @@
     updateHUD();
     updateAdStatsUI();
   }
-  applyLanguage('ar');
+  applyLanguage(currentLang);
   window.HexaAds.init();
   requestAnimationFrame(render);
 })();
