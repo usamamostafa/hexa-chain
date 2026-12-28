@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hexa Chain — سلسلة السداسيات</title>
+  <meta name="description" content="العب Hexa Chain — لعبة ألغاز جواهر سداسية ثلاثية الأبعاد سريعة وممتعة لـ Android و iOS." />
+  <link rel="icon" href="./assets/icon.png" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 20% 10%, rgba(20, 184, 166, 0.24), transparent 50%),
+                  linear-gradient(165deg, #12232e 0%, #09131a 100%);
+      color: #f8fafc;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Arabic', sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 28px 16px 48px;
+    }
+    .wrap {
+      width: 100%;
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      align-items: center;
+      text-align: center;
+    }
+    .hero-card {
+      width: 100%;
+      background: rgba(21, 38, 50, 0.85);
+      border: 1px solid rgba(148, 198, 214, 0.18);
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .banner {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .hero-body {
+      padding: 24px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .app-icon {
+      width: 88px;
+      height: 88px;
+      border-radius: 22px;
+      margin-top: -66px;
+      border: 3px solid #fbbf24;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+    }
+    h1 { margin: 0; font-size: 28px; font-weight: 900; }
+    p { margin: 0; color: #9db7c7; max-width: 560px; line-height: 1.6; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .btn-primary {
+      padding: 13px 28px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #14b8a6, #0d9488);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 900;
+      font-size: 15px;
+      box-shadow: 0 4px 0 #115e59, 0 10px 24px rgba(13, 148, 136, 0.35);
+    }
+    .btn-secondary {
+      padding: 13px 22px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(148, 198, 214, 0.24);
+      color: #e2e8f0;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    footer {
+      font-size: 13px;
+      color: #829fb0;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    footer a { color: #fbbf24; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero-card">
+      <img class="banner" src="./assets/banner.jpg" alt="Hexa Chain Feature Banner" />
+      <div class="hero-body">
+        <img class="app-icon" src="./assets/icon.png" alt="Hexa Chain Icon" />
+        <h1>Hexa Chain — سلسلة السداسيات</h1>
+        <p>
+          اربط الجواهر السداسية المتشابهة في سلاسل متصاعدة، اكسر الخلايا المتجمدة، واصنع أرقاماً قياسية في تجربة ألغاز ثلاثية الأبعاد مريحة وسريعة بيد واحدة.
+        </p>
+        <div class="actions">
+          <a class="btn-primary" href="./play/">▶ العب النسخة التجريبية الآن</a>
+          <a class="btn-secondary" href="./privacy-policy.html">سياسة الخصوصية / Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+    <footer>
+      <span>&copy; 2026 Hexa Chain</span>
+      <a href="./privacy-policy.html">Privacy Policy</a>
+      <a href="./app-ads.txt">app-ads.txt</a>
+    </footer>
+  </div>
+</body>
+</html>
