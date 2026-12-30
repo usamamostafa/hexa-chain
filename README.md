@@ -15,9 +15,10 @@ A lightweight, offline-first 3D hexagonal number-merge mobile puzzle game built 
 ---
 
 ## 2. Store-Compliant AdMob Integration (`www/ads.js`)
-- **Strict Consent Flow:** Requests **Google UMP (GDPR)** consent first → exposes in-app **Privacy Settings** button (`showPrivacyOptionsForm()`) whenever `privacyOptionsRequirementStatus === 'REQUIRED'` → requests **iOS ATT** → checks `canRequestAds` before initializing AdMob or requesting ads.
+- **Strict Consent Flow:** Requests **Google UMP (GDPR)** consent first → exposes in-app **Privacy Settings** button whenever the user is in a consent region → requests **iOS ATT** → checks `canRequestAds` before initializing AdMob or requesting ads. Offline/unknown consent = no ads (retried when back online). Withdrawing consent removes the banner and stops ads.
+  - Plugin 6.2 (current) has no `showPrivacyOptionsForm` / `canRequestAds`: the button resets UMP and shows the consent form again, and `canRequestAds` is derived from the consent status. On plugin ≥ 7.2 (Capacitor 7) the native fields and form are used automatically.
 - **Adaptive Banner Safe Zone:** Listens to `bannerAdSizeChanged` to dynamically resize `#banner-slot` so the native banner never overlaps `#btn-free-coins`.
-- **Reward Verification & Native Safety:** Verifies the rewarded payload (`reward.amount > 0`), locks double-taps (`isShowingAd`), never falls back to the web simulator on native builds, and fails gracefully offline.
+- **Reward Verification & Native Safety:** Verifies the rewarded payload (`reward.amount > 0`), locks double-taps (`isShowingAd`), waits for the ad's dismiss event (closing a rewarded ad early gives no reward and never locks later ads), never falls back to the web simulator on native builds, and fails gracefully offline.
 
 ---
 
@@ -28,6 +29,7 @@ A lightweight, offline-first 3D hexagonal number-merge mobile puzzle game built 
 npm install
 npm run sync:web   # Keeps docs/play/ identical to www/
 npm run dev        # Local web preview
+npm test           # Logic tests (undo/economy, consent, ad lifecycle) in jsdom
 ```
 
 ### Before Final Store Release
@@ -41,7 +43,8 @@ npm run dev        # Local web preview
 
 ### Cloud Android Build (GitHub Actions)
 Open **Actions → Build Android APK & Signed Release AAB → Run workflow**:
-- **Debug APK:** Choose `build_type: debug` to download an installable `app-debug.apk` (uses your chosen AdMob App ID and automatically injects launcher icons from `store-assets/app-icon-1024x1024.png`).
+- **Debug APK:** Choose `build_type: debug` to download an installable `app-debug.apk` (uses your chosen AdMob App ID; launcher icons, including Android 8+ adaptive icons, are generated from `store-assets/app-icon-1024x1024.png` by `scripts/android-icons.py`).
+- **Version:** `version_code` / `version_name` inputs are optional. Empty = taken from `package.json` `version` (`1.2.3` → versionCode `10203`). Google Play needs a higher versionCode on every upload, so bump `version` (or fill `version_code`) before each release build.
 - **Signed Release AAB (Google Play):** Add these 4 Repository Secrets first, then choose `build_type: release` with your real Android AdMob App ID:
   - `ANDROID_KEYSTORE_BASE64` (`base64 -w 0 release.keystore`)
   - `ANDROID_KEYSTORE_PASSWORD`

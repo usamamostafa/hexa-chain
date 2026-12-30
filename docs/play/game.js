@@ -22,6 +22,9 @@
       hintRetired: (v) => `Milestone! All ${v} gems upgraded & cleared ✨`,
       hintTheme: (name) => `Theme: ${name}`,
       adUnavailable: 'Ad unavailable right now — please check your connection',
+      adClosedEarly: 'Watch the whole ad to get the reward',
+      adBadgeRewarded: 'Ad preview • Rewarded',
+      adBadgeInterstitial: 'Ad preview • Interstitial',
       undo: 'Undo',
       hammer: 'Hammer',
       shuffle: 'Shuffle',
@@ -70,6 +73,9 @@
       hintRetired: (v) => `ترقية رائعة! تم تنظيف كل جواهر ${v} تلقائياً ✨`,
       hintTheme: (name) => `الثيم الحالي: ${name}`,
       adUnavailable: 'الإعلان غير متاح حالياً — تحقق من اتصال الإنترنت',
+      adClosedEarly: 'أكمل مشاهدة الإعلان للحصول على المكافأة',
+      adBadgeRewarded: 'معاينة إعلان • بمكافأة',
+      adBadgeInterstitial: 'معاينة إعلان • ملء الشاشة',
       undo: 'تراجع',
       hammer: 'مطرقة',
       shuffle: 'خلط',
@@ -373,8 +379,9 @@
     state.history = {
       tiles: copy,
       score: state.score,
-      coins: state.coins,
-      freeHammerReady: state.freeHammerReady,
+      // Only what this move itself earned/spent — ad rewards granted later stay untouched by Undo
+      coinsDelta: 0,
+      usedFreeHammer: false,
       moves: state.moves,
       minSpawnPower: state.minSpawnPower,
       maxTile: state.maxTile
@@ -471,6 +478,7 @@
     }
 
     state.coins += coinsEarned;
+    state.history.coinsDelta += coinsEarned;
     state.moves += 1;
 
     const shouldSpawnFrost = state.moves >= 8 && state.moves % 7 === 0;
@@ -518,7 +526,8 @@
     window.HexaAds.showRewarded(
       I18N[currentLang],
       () => callback(),
-      () => showHint(I18N[currentLang].adUnavailable)
+      () => showHint(I18N[currentLang].adUnavailable),
+      () => showHint(I18N[currentLang].adClosedEarly)
     );
   }
 
@@ -541,14 +550,19 @@
       return;
     }
 
+    // Coins as they would be after reverting only this move's own earnings/spending
+    const revertedCoins = () => Math.max(0, state.coins - (state.history?.coinsDelta || 0));
+
     const apply = (paidWithCoins) => {
       const snap = state.history;
+      if (!snap) return;
       state.tiles = snap.tiles;
       state.score = snap.score;
       state.displayScore = state.score;
-      // Restore pre-move coins so players cannot farm merge coins with Undo
-      state.coins = Math.max(0, snap.coins - (paidWithCoins ? COSTS.undo : 0));
-      state.freeHammerReady = Boolean(snap.freeHammerReady);
+      // Revert only the undone move's coins; rewards earned after it (ads, +60) are kept
+      state.coins = Math.max(0, revertedCoins() - (paidWithCoins ? COSTS.undo : 0));
+      // Give back the free hammer only if the undone move consumed it
+      if (snap.usedFreeHammer) state.freeHammerReady = true;
       state.moves = snap.moves;
       state.minSpawnPower = snap.minSpawnPower;
       state.maxTile = snap.maxTile;
@@ -560,11 +574,17 @@
       saveState();
     };
 
-    if (state.coins >= COSTS.undo) {
+    if (revertedCoins() >= COSTS.undo) {
       apply(true);
     } else {
       triggerRewarded(() => apply(false));
     }
+  }
+
+  function spendCoins(amount) {
+    const spent = Math.min(state.coins, amount);
+    state.coins -= spent;
+    return spent;
   }
 
   function toggleHammer() {
@@ -592,8 +612,9 @@
     saveSnapshot();
     if (state.freeHammerReady) {
       state.freeHammerReady = false;
+      state.history.usedFreeHammer = true;
     } else {
-      state.coins = Math.max(0, state.coins - COSTS.hammer);
+      state.history.coinsDelta -= spendCoins(COSTS.hammer);
     }
     const p = hexToPixel(tile.q, tile.r);
     spawnGemShards(p.x, p.y, '#fb7185', 22);
@@ -628,7 +649,7 @@
   function useShuffle() {
     const apply = (paidWithCoins) => {
       saveSnapshot();
-      if (paidWithCoins) state.coins = Math.max(0, state.coins - COSTS.shuffle);
+      if (paidWithCoins) state.history.coinsDelta -= spendCoins(COSTS.shuffle);
       hammerMode = false;
       updateHammerUI();
       shuffleBoardTiles();
@@ -649,6 +670,8 @@
   function reviveAfterGameOver() {
     triggerRewarded(() => {
       hideModal('modal-gameover');
+      // Undo must never return the board to its Game Over state
+      state.history = null;
       const minV = Math.min(...Object.values(state.tiles).map((t) => t.val));
       Object.values(state.tiles).forEach((t) => {
         t.frozen = false;
@@ -1234,11 +1257,23 @@
     }
   }
 
+  // Matches --stage-bg-1 of each theme in style.css
+  const THEME_BAR_COLORS = { royal: '#12232e', desert: '#2d1e18', ivory: '#f5f0e4' };
+
   function syncNativeStatusBar(themeName) {
+    const color = THEME_BAR_COLORS[themeName] || THEME_BAR_COLORS.royal;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', color);
     try {
       const StatusBar = window.Capacitor?.Plugins?.StatusBar;
-      if (StatusBar && typeof StatusBar.setStyle === 'function') {
+      if (!StatusBar) return;
+      // LIGHT = dark icons (for the light ivory theme), DARK = light icons
+      if (typeof StatusBar.setStyle === 'function') {
         Promise.resolve(StatusBar.setStyle({ style: themeName === 'ivory' ? 'LIGHT' : 'DARK' })).catch(() => {});
+      }
+      // Android only; iOS has no status bar background API
+      if (window.Capacitor.getPlatform?.() === 'android' && typeof StatusBar.setBackgroundColor === 'function') {
+        Promise.resolve(StatusBar.setBackgroundColor({ color })).catch(() => {});
       }
     } catch (_) {}
   }

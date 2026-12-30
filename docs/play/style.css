@@ -509,6 +509,10 @@ body {
   border-color: transparent;
   background: transparent;
 }
+/* Native with no ads allowed/available (no consent, offline, init error): give the space back */
+.ad-dock.banner-native-reserved.banner-collapsed {
+  display: none;
+}
 .ad-dock-left { display: flex; align-items: center; gap: 8px; }
 .ad-chip {
   padding: 2px 6px;
@@ -646,6 +650,26 @@ body {
   .milestone-fill { transition: none !important; }
 }
 
+/* Narrow phones (320–399px): 5 tool buttons + coins must fit without clipping
+   when #btn-privacy is shown (EEA/UK) */
+@media (max-width: 399px) {
+  .top-bar { gap: 4px; }
+  .top-tools { gap: 3px; flex-shrink: 0; }
+  /* The capsule shrinks first, so the tool buttons can never be pushed out of view */
+  .coin-capsule { gap: 4px; padding: 4px 5px 4px 8px; flex-shrink: 1; min-width: 0; overflow: hidden; }
+  .coin-capsule svg { flex-shrink: 0; }
+  [dir="rtl"] .coin-capsule { padding: 4px 8px 4px 5px; }
+  .coin-capsule svg { width: 18px; height: 18px; }
+  .coin-value { font-size: 13px; }
+  .coin-plus { width: 20px; height: 20px; font-size: 13px; }
+  .circle-btn { border-radius: 12px; }
+}
+@media (max-width: 359px) {
+  /* 320px: shrink the buttons slightly (still ~40px+ hit area with gaps) */
+  .top-tools .circle-btn { min-width: 40px; width: 40px; min-height: 40px; height: 40px; }
+  .coin-plus { display: none; }
+}
+
 @media (max-height: 740px) and (max-width: 819px) {
   .hero-hud { padding: 7px 12px; gap: 5px; }
   .score-num { font-size: 23px; }
@@ -675,7 +699,12 @@ body {
     row-gap: 12px;
     align-items: center;
     justify-items: center;
-    padding: 18px clamp(20px, 4vw, 48px);
+    /* Keep the notch / home-indicator insets in landscape */
+    padding:
+      max(18px, env(safe-area-inset-top))
+      max(clamp(20px, 4vw, 48px), env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom))
+      max(clamp(20px, 4vw, 48px), env(safe-area-inset-left));
   }
   .board-stage {
     grid-area: board;
