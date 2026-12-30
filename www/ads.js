@@ -40,10 +40,22 @@ window.HexaAds = (() => {
 
   let adTimer = null;
   let nativeReady = false;
+  let sdkInitialized = false;
+  let sizeListenerAdded = false;
+  let onlineRetryArmed = false;
+  let initInFlight = null;
   let isShowingAd = false;
   let privacyOptionsRequired = false;
   let onPrivacyRequirementChange = null;
   let onBannerResize = null;
+
+  // Plugin event names (@capacitor-community/admob 6.x+)
+  const EVENTS = {
+    rewardDismissed: 'onRewardedVideoAdDismissed',
+    rewardFailed: 'onRewardedVideoAdFailedToShow',
+    interstitialDismissed: 'interstitialAdDismissed',
+    interstitialFailed: 'interstitialAdFailedToShow'
+  };
 
   function getPlatform() {
     const cap = window.Capacitor;
@@ -72,111 +84,183 @@ window.HexaAds = (() => {
     return window.Capacitor?.Plugins?.AdMob || null;
   }
 
-  function updateBannerDockHeight(heightPx) {
-    const slot = document.getElementById('banner-slot');
-    if (slot && Number.isFinite(heightPx) && heightPx > 0) {
-      slot.style.minHeight = `${Math.ceil(heightPx)}px`;
-      slot.style.height = `${Math.ceil(heightPx)}px`;
-    }
+  function notifyBannerResize(heightPx) {
     if (typeof onBannerResize === 'function') onBannerResize(heightPx);
   }
 
-  async function init(options = {}) {
-    onPrivacyRequirementChange = options.onPrivacyRequirementChange || null;
-    onBannerResize = options.onBannerResize || null;
+  function updateBannerDockHeight(heightPx) {
+    const slot = document.getElementById('banner-slot');
+    if (slot && Number.isFinite(heightPx) && heightPx > 0) {
+      slot.classList.remove('banner-collapsed');
+      slot.style.minHeight = `${Math.ceil(heightPx)}px`;
+      slot.style.height = `${Math.ceil(heightPx)}px`;
+    }
+    notifyBannerResize(heightPx);
+  }
 
+  // Native: the web placeholder text ("AD | Adaptive Banner Safe Zone") must never show.
+  // collapsed = no ads allowed/available → give the space back to the board.
+  function setNativeDock(collapsed) {
+    const slot = document.getElementById('banner-slot');
+    if (!slot) return;
+    slot.classList.add('banner-native-reserved');
+    slot.setAttribute('aria-hidden', 'true');
+    slot.classList.toggle('banner-collapsed', collapsed);
+    if (collapsed) {
+      slot.style.minHeight = '';
+      slot.style.height = '';
+    }
+    notifyBannerResize(collapsed ? 0 : slot.offsetHeight);
+  }
+
+  function setPrivacyRequired(required) {
+    privacyOptionsRequired = Boolean(required);
+    if (typeof onPrivacyRequirementChange === 'function') {
+      onPrivacyRequirementChange(privacyOptionsRequired);
+    }
+  }
+
+  /**
+   * Normalises UMP consent info across plugin versions.
+   * canRequestAds / privacyOptionsRequirementStatus exist only from plugin 7.2;
+   * on older versions they are derived from status + isConsentFormAvailable.
+   */
+  function readConsent(info) {
+    if (!info || typeof info !== 'object') return null;
+    const status = info.status;
+    const canRequestAds = typeof info.canRequestAds === 'boolean'
+      ? info.canRequestAds
+      : status === 'OBTAINED' || status === 'NOT_REQUIRED';
+    const privacyRequired = typeof info.privacyOptionsRequirementStatus === 'string'
+      ? info.privacyOptionsRequirementStatus === 'REQUIRED'
+      : Boolean(info.isConsentFormAvailable) && (status === 'OBTAINED' || status === 'REQUIRED');
+    return { status, canRequestAds, privacyRequired, formAvailable: Boolean(info.isConsentFormAvailable) };
+  }
+
+  // Offline at launch: consent can't be read, so no ads until the device is back online.
+  function armOnlineRetry() {
+    if (onlineRetryArmed) return;
+    onlineRetryArmed = true;
+    window.addEventListener('online', () => {
+      onlineRetryArmed = false;
+      if (!nativeReady) init();
+    }, { once: true });
+  }
+
+  async function stopAds() {
+    nativeReady = false;
+    const plugin = getPlugin();
+    if (plugin && typeof plugin.removeBanner === 'function') {
+      await plugin.removeBanner().catch(() => {});
+    }
+    setNativeDock(true);
+  }
+
+  function init(options = {}) {
+    if (options.onPrivacyRequirementChange) onPrivacyRequirementChange = options.onPrivacyRequirementChange;
+    if (options.onBannerResize) onBannerResize = options.onBannerResize;
+    if (initInFlight) return initInFlight;
+    initInFlight = runInit().finally(() => { initInFlight = null; });
+    return initInFlight;
+  }
+
+  async function runInit() {
     const platform = getPlatform();
     const plugin = getPlugin();
-    if (!plugin || platform === 'web') return;
+    if (platform === 'web') return;
+    // Hide the placeholder at once on native; keep its space until consent is known
+    setNativeDock(false);
+    if (!plugin) {
+      setNativeDock(true);
+      return;
+    }
 
     try {
-      // 1. UMP / GDPR Consent FIRST (per Google UMP + Apple ATT best practice)
-      let canRequestAds = true;
-      if (typeof plugin.requestConsentInfo === 'function') {
-        const consentInfo = await plugin.requestConsentInfo().catch(() => null);
-        if (consentInfo) {
-          if (consentInfo.isConsentFormAvailable && consentInfo.status === 'REQUIRED') {
-            await plugin.showConsentForm().catch(() => {});
-            const refreshed = await plugin.requestConsentInfo().catch(() => consentInfo);
-            if (refreshed) {
-              canRequestAds = refreshed.canRequestAds !== false;
-              privacyOptionsRequired = refreshed.privacyOptionsRequirementStatus === 'REQUIRED';
-            }
-          } else {
-            canRequestAds = consentInfo.canRequestAds !== false;
-            privacyOptionsRequired = consentInfo.privacyOptionsRequirementStatus === 'REQUIRED';
-          }
+      // 1. UMP / GDPR consent FIRST (Google UMP + Apple ATT best practice)
+      let canRequestAds = typeof plugin.requestConsentInfo !== 'function';
+      if (!canRequestAds) {
+        let consent = readConsent(await plugin.requestConsentInfo().catch(() => null));
+        if (consent && consent.formAvailable && consent.status === 'REQUIRED') {
+          await plugin.showConsentForm().catch(() => {});
+          consent = readConsent(await plugin.requestConsentInfo().catch(() => null)) || consent;
         }
-      }
-
-      if (typeof onPrivacyRequirementChange === 'function') {
-        onPrivacyRequirementChange(privacyOptionsRequired);
+        // Never assume consent when it couldn't be read (offline / UMP error)
+        canRequestAds = Boolean(consent && consent.canRequestAds);
+        setPrivacyRequired(consent && consent.privacyRequired);
+        if (!consent) armOnlineRetry();
       }
 
       // 2. iOS App Tracking Transparency (ATT) AFTER UMP consent
-      if (platform === 'ios' && typeof plugin.trackingAuthorizationStatus === 'function') {
+      if (canRequestAds && platform === 'ios' && typeof plugin.trackingAuthorizationStatus === 'function') {
         const tracking = await plugin.trackingAuthorizationStatus().catch(() => null);
         if (tracking && tracking.status === 'notDetermined') {
           await plugin.requestTrackingAuthorization().catch(() => {});
         }
       }
 
-      // 3. Respect GDPR/UMP canRequestAds before initializing or requesting any ad
-      if (!canRequestAds) {
-        nativeReady = false;
-        return;
-      }
-
+      // 3. Respect canRequestAds before initializing or requesting any ad
       const ids = getAdIds();
-      if (!ids) {
-        nativeReady = false;
+      if (!canRequestAds || !ids) {
+        await stopAds();
         return;
       }
 
-      // Listen for Adaptive Banner height changes to prevent overlapping #btn-free-coins
-      if (typeof plugin.addListener === 'function') {
-        plugin.addListener('bannerAdSizeChanged', (info) => {
-          if (info && typeof info.height === 'number' && info.height > 0) {
+      // Adaptive Banner height changes → resize the dock so it never overlaps #btn-free-coins
+      if (!sizeListenerAdded && typeof plugin.addListener === 'function') {
+        sizeListenerAdded = true;
+        Promise.resolve(plugin.addListener('bannerAdSizeChanged', (info) => {
+          if (nativeReady && info && typeof info.height === 'number' && info.height > 0) {
             updateBannerDockHeight(info.height);
           }
-        });
+        })).catch(() => { sizeListenerAdded = false; });
       }
 
-      await plugin.initialize({ initializeForTesting: IS_TESTING });
+      if (!sdkInitialized) {
+        await plugin.initialize({ initializeForTesting: IS_TESTING });
+        sdkInitialized = true;
+      }
       nativeReady = true;
-
-      // Keep banner-slot space reserved so native bottom banner never overlaps interactive UI
-      const placeholder = document.getElementById('banner-slot');
-      if (placeholder) {
-        placeholder.classList.add('banner-native-reserved');
-        placeholder.setAttribute('aria-hidden', 'true');
-      }
+      setNativeDock(false);
 
       await showBanner();
       await preloadInterstitial();
       await preloadRewarded();
     } catch (err) {
       console.warn('[HexaAds] Native AdMob init error:', err);
-      nativeReady = false;
+      await stopAds();
     }
   }
 
   async function openPrivacyOptions() {
     const plugin = getPlugin();
-    if (!plugin || typeof plugin.showPrivacyOptionsForm !== 'function') return false;
+    if (!plugin || getPlatform() === 'web') return false;
     try {
-      await plugin.showPrivacyOptionsForm();
-      if (typeof plugin.requestConsentInfo === 'function') {
-        const updated = await plugin.requestConsentInfo().catch(() => null);
-        if (updated) {
-          privacyOptionsRequired = updated.privacyOptionsRequirementStatus === 'REQUIRED';
-          if (typeof onPrivacyRequirementChange === 'function') {
-            onPrivacyRequirementChange(privacyOptionsRequired);
-          }
-          if (updated.canRequestAds && !nativeReady) {
-            await init({ onPrivacyRequirementChange, onBannerResize });
-          }
-        }
+      let didReset = false;
+      if (typeof plugin.showPrivacyOptionsForm === 'function') {
+        await plugin.showPrivacyOptionsForm();
+      } else if (typeof plugin.resetConsentInfo === 'function' && typeof plugin.showConsentForm === 'function') {
+        // Plugin < 7.2 has no privacy options form: reset UMP and ask again
+        await plugin.resetConsentInfo();
+        didReset = true;
+        await plugin.requestConsentInfo();
+        await plugin.showConsentForm();
+      } else {
+        return false;
+      }
+
+      const consent = typeof plugin.requestConsentInfo === 'function'
+        ? readConsent(await plugin.requestConsentInfo().catch(() => null))
+        : null;
+      if (!consent) {
+        // Consent was cleared but can't be read back: stop ads to be safe
+        if (didReset) await stopAds();
+        return true;
+      }
+      setPrivacyRequired(consent.privacyRequired);
+      if (!consent.canRequestAds) {
+        await stopAds();
+      } else if (!nativeReady) {
+        await init();
       }
       return true;
     } catch (_) {
@@ -217,7 +301,41 @@ window.HexaAds = (() => {
     }).catch(() => {});
   }
 
-  async function showRewarded(labels, onRewarded, onUnavailable) {
+  /**
+   * Shows a full-screen ad and resolves only when it is over.
+   * The plugin's show promise does not track dismissal: showRewardVideoAd never settles when
+   * the user closes early, and showInterstitial resolves as soon as the ad appears.
+   * Result: 'rewarded' | 'closed' | 'error'.
+   */
+  async function showFullScreen(plugin, showFn, dismissedEvent, failedEvent) {
+    const handles = [];
+    let finish;
+    const done = new Promise((resolve) => { finish = resolve; });
+    if (typeof plugin.addListener === 'function') {
+      // The reward callback can land just after the dismiss event, so give it a moment
+      const added = await Promise.all([
+        Promise.resolve(plugin.addListener(dismissedEvent, () => setTimeout(() => finish('closed'), 400))).catch(() => null),
+        Promise.resolve(plugin.addListener(failedEvent, () => finish('error'))).catch(() => null)
+      ]);
+      handles.push(...added);
+    }
+    const listening = handles.some(Boolean);
+    // Safety net: never leave isShowingAd stuck if the dismiss event is lost
+    const safety = setTimeout(() => finish('closed'), 180000);
+    showFn().then(
+      (result) => {
+        if (result !== undefined) finish(result);
+        else if (!listening) finish('closed');
+      },
+      () => finish('error')
+    );
+    const outcome = await done;
+    clearTimeout(safety);
+    handles.forEach((h) => { try { h?.remove?.(); } catch (_) {} });
+    return outcome;
+  }
+
+  async function showRewarded(labels, onRewarded, onUnavailable, onClosedEarly) {
     if (isShowingAd) return;
     isShowingAd = true;
 
@@ -231,13 +349,16 @@ window.HexaAds = (() => {
           onUnavailable?.();
           return;
         }
-        const reward = await plugin.showRewardVideoAd();
-        // Verify reward item payload before granting reward
-        if (reward && Number(reward.amount) > 0) {
-          onRewarded?.();
-        } else {
-          onUnavailable?.();
-        }
+        const outcome = await showFullScreen(
+          plugin,
+          // Verify the reward payload before granting anything
+          () => plugin.showRewardVideoAd().then((reward) => (reward && Number(reward.amount) > 0 ? 'rewarded' : 'closed')),
+          EVENTS.rewardDismissed,
+          EVENTS.rewardFailed
+        );
+        if (outcome === 'rewarded') onRewarded?.();
+        else if (outcome === 'closed') (onClosedEarly || onUnavailable)?.();
+        else onUnavailable?.();
       } catch (_) {
         onUnavailable?.();
       } finally {
@@ -255,10 +376,8 @@ window.HexaAds = (() => {
   }
 
   async function showInterstitial(labels, onClosed) {
-    if (isShowingAd) {
-      onClosed?.();
-      return;
-    }
+    // Double tap while another ad is up: ignore it, so onClosed (e.g. a restart) never runs twice
+    if (isShowingAd) return;
     isShowingAd = true;
 
     const platform = getPlatform();
@@ -268,7 +387,12 @@ window.HexaAds = (() => {
     if (platform !== 'web') {
       try {
         if (nativeReady && plugin) {
-          await plugin.showInterstitial();
+          await showFullScreen(
+            plugin,
+            () => plugin.showInterstitial().then(() => undefined),
+            EVENTS.interstitialDismissed,
+            EVENTS.interstitialFailed
+          );
         }
       } catch (_) {
         // Silent close on no-fill / offline
@@ -300,7 +424,9 @@ window.HexaAds = (() => {
     }
 
     const durationMs = type === 'rewarded' ? 3000 : 2000;
-    badge.textContent = type === 'rewarded' ? 'AdMob • Rewarded' : 'AdMob • Interstitial';
+    badge.textContent = type === 'rewarded'
+      ? (labels.adBadgeRewarded || 'AdMob • Rewarded')
+      : (labels.adBadgeInterstitial || 'AdMob • Interstitial');
     badge.style.background = type === 'rewarded' ? '#0d9488' : '#0284c7';
     claimBtn.textContent = labels.adWait;
     claimBtn.disabled = true;

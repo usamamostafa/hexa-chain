@@ -10,7 +10,8 @@
     "android:add": "npx cap add android",
     "ios:add": "npx cap add ios",
     "android:open": "npx cap open android",
-    "ios:open": "npx cap open ios"
+    "ios:open": "npx cap open ios",
+    "test": "node tests/web.test.cjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^6.2.0",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/cli": "^6.2.0",
-    "@capacitor/ios": "^6.2.0"
+    "@capacitor/ios": "^6.2.0",
+    "jsdom": "^24.1.3"
   }
 }

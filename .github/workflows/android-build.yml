@@ -15,6 +15,14 @@ on:
         description: 'Android AdMob App ID (ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY)'
         required: true
         default: 'ca-app-pub-3940256099942544~3347511713'
+      version_code:
+        description: 'versionCode (optional, whole number; empty = from package.json version, e.g. 1.2.3 -> 10203). Must grow on every Play upload.'
+        required: false
+        default: ''
+      version_name:
+        description: 'versionName shown in the store (optional; empty = package.json version)'
+        required: false
+        default: ''
 
 jobs:
   build-android:
@@ -66,37 +74,16 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generate Android Launcher Icons from store-assets/app-icon-1024x1024.png
+      - name: Generate Android launcher icons (legacy + adaptive 108dp)
         run: |
           python3 -m pip install --quiet pillow
-          python3 - << 'EOF'
-          import os
-          from PIL import Image, ImageDraw
+          python3 scripts/android-icons.py
 
-          src = Image.open("store-assets/app-icon-1024x1024.png").convert("RGBA")
-          densities = {
-              "mipmap-mdpi": 48,
-              "mipmap-hdpi": 72,
-              "mipmap-xhdpi": 96,
-              "mipmap-xxhdpi": 144,
-              "mipmap-xxxhdpi": 192,
-          }
-          res_root = "android/app/src/main/res"
-
-          for folder, size in densities.items():
-              out_dir = os.path.join(res_root, folder)
-              os.makedirs(out_dir, exist_ok=True)
-              resized = src.resize((size, size), Image.Resampling.LANCZOS)
-              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
-              resized.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
-
-              mask = Image.new("L", (size, size), 0)
-              ImageDraw.Draw(mask).ellipse((0, 0, size - 1, size - 1), fill=255)
-              rounded = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-              rounded.paste(resized, (0, 0), mask)
-              rounded.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
-          print("Generated Android launcher icons successfully.")
-          EOF
+      - name: Set versionCode / versionName
+        env:
+          VERSION_CODE: ${{ github.event.inputs.version_code }}
+          VERSION_NAME: ${{ github.event.inputs.version_name }}
+        run: python3 scripts/android-version.py "$VERSION_CODE" "$VERSION_NAME"
 
       - name: Inject AdMob Application ID into AndroidManifest.xml
         env:
