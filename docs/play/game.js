@@ -212,10 +212,12 @@
 
   const canvas = document.getElementById('board-canvas');
   const ctx = canvas.getContext('2d');
-  let canvasSize = 360;
+  const BOARD_ASPECT = 0.89;
+  let canvasW = 360;
+  let canvasH = Math.round(360 * BOARD_ASPECT);
   let hexRadius = 36;
   let centerX = 180;
-  let centerY = 180;
+  let centerY = canvasH / 2 - 1;
 
   function areNeighbors(a, b) {
     const dq = a.q - b.q;
@@ -234,22 +236,26 @@
     const parent = canvas.parentElement;
     const pRect = parent ? parent.getBoundingClientRect() : null;
     const cRect = canvas.getBoundingClientRect();
-    let target = Math.floor(cRect.width);
+    let targetW = Math.floor(cRect.width);
     if (pRect && pRect.width > 0 && pRect.height > 0) {
-      target = Math.floor(Math.min(pRect.width - 4, pRect.height - 4));
+      const availW = Math.max(0, pRect.width - 2);
+      const availH = Math.max(0, pRect.height - 2);
+      targetW = Math.floor(Math.min(availW, availH / BOARD_ASPECT));
     }
-    const newSize = Math.max(240, Math.min(680, target || 360));
+    const newW = Math.max(240, Math.min(680, targetW || 360));
+    const newH = Math.round(newW * BOARD_ASPECT);
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    if (newSize === canvasSize && canvas.width === Math.round(newSize * dpr)) return;
-    canvasSize = newSize;
-    canvas.style.width = `${canvasSize}px`;
-    canvas.style.height = `${canvasSize}px`;
-    canvas.width = Math.round(canvasSize * dpr);
-    canvas.height = Math.round(canvasSize * dpr);
+    if (newW === canvasW && newH === canvasH && canvas.width === Math.round(newW * dpr)) return;
+    canvasW = newW;
+    canvasH = newH;
+    canvas.style.width = `${canvasW}px`;
+    canvas.style.height = `${canvasH}px`;
+    canvas.width = Math.round(canvasW * dpr);
+    canvas.height = Math.round(canvasH * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    centerX = canvasSize / 2;
-    centerY = canvasSize / 2;
-    hexRadius = canvasSize / 9.7;
+    centerX = canvasW / 2;
+    centerY = canvasH / 2 - 1;
+    hexRadius = canvasW / 9.65;
   }
 
   function randomSpawnValue() {
@@ -655,7 +661,7 @@
       shuffleBoardTiles();
       ensurePlayableBoard();
       syncBoardMaxTile();
-      spawnShockwave(centerX, centerY, '#34d399', canvasSize * 0.45);
+      spawnShockwave(centerX, centerY, '#34d399', canvasW * 0.45);
       window.HexaAudio.playMerge(3);
       updateHUD();
       saveState();
@@ -682,7 +688,7 @@
       ensurePlayableBoard();
       syncBoardMaxTile();
       checkTierRetirement();
-      spawnShockwave(centerX, centerY, '#fbbf24', canvasSize * 0.48);
+      spawnShockwave(centerX, centerY, '#fbbf24', canvasW * 0.48);
       window.HexaAudio.playMerge(5);
       updateHUD();
       saveState();
@@ -719,8 +725,8 @@
 
   function getPointerCanvasPos(e) {
     const rect = canvas.getBoundingClientRect();
-    const scaleX = rect.width > 0 ? canvasSize / rect.width : 1;
-    const scaleY = rect.height > 0 ? canvasSize / rect.height : 1;
+    const scaleX = rect.width > 0 ? canvasW / rect.width : 1;
+    const scaleY = rect.height > 0 ? canvasH / rect.height : 1;
     return {
       x: (e.clientX - rect.left) * scaleX,
       y: (e.clientY - rect.top) * scaleY
@@ -841,7 +847,7 @@
     const dt = lastFrameTime ? Math.min(2.5, Math.max(0.25, (time - lastFrameTime) / 16.667)) : 1;
     lastFrameTime = time;
 
-    ctx.clearRect(0, 0, canvasSize, canvasSize);
+    ctx.clearRect(0, 0, canvasW, canvasH);
 
     if (state.displayScore < state.score) {
       const diff = state.score - state.displayScore;
@@ -860,13 +866,13 @@
       screenShake = 0;
     }
 
-    const frameR = canvasSize * 0.492;
+    const frameR = canvasW * 0.495;
     drawRoundedHex(centerX, centerY + 4, frameR, 0.14, 0);
     ctx.fillStyle = 'rgba(0,0,0,0.34)';
     ctx.fill();
 
     drawRoundedHex(centerX, centerY, frameR, 0.14, 0);
-    const rimGrad = ctx.createLinearGradient(0, 0, canvasSize, canvasSize);
+    const rimGrad = ctx.createLinearGradient(0, 0, canvasW, canvasH);
     rimGrad.addColorStop(0, rim1);
     rimGrad.addColorStop(1, rim2);
     ctx.fillStyle = rimGrad;
@@ -875,7 +881,7 @@
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    drawRoundedHex(centerX, centerY, frameR * 0.945, 0.14, 0);
+    drawRoundedHex(centerX, centerY, frameR * 0.948, 0.14, 0);
     ctx.fillStyle = well;
     ctx.fill();
 
@@ -1509,6 +1515,9 @@
     window.HexaAds.openPrivacyOptions();
   });
   window.addEventListener('resize', resizeCanvas);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', resizeCanvas);
+  }
 
   // Boot
   resizeCanvas();
@@ -1528,5 +1537,8 @@
     },
     onBannerResize: () => resizeCanvas()
   });
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(resizeCanvas);
+  }
   startRenderLoop();
 })();

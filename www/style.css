@@ -100,9 +100,9 @@ body {
   height: 100vh;
   height: 100dvh;
   padding:
-    max(10px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-top))
     max(clamp(10px, 3vw, 24px), env(safe-area-inset-right))
-    max(8px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-bottom))
     max(clamp(10px, 3vw, 24px), env(safe-area-inset-left));
   color: var(--ink);
   background:
@@ -112,7 +112,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(6px, 1vh, 10px);
+  gap: clamp(5px, 0.9vh, 9px);
   overflow: hidden;
 }
 
@@ -326,14 +326,14 @@ body {
 }
 
 .live-banner {
-  height: 28px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .hint-pill {
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--ink-muted);
   text-align: center;
@@ -346,11 +346,11 @@ body {
 .chain-preview {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 14px;
+  gap: 7px;
+  padding: 2px 12px;
   border-radius: 999px;
   color: #fff;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 900;
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
   animation: popIn 0.14s ease-out;
@@ -358,20 +358,20 @@ body {
 
 .board-stage {
   position: relative;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 0;
   width: 100%;
   max-width: 640px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 2px;
+  padding: 0;
 }
 
 #board-canvas {
-  width: min(100%, 560px);
+  width: min(100%, 680px);
   max-height: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 1 / 0.89;
   display: block;
   touch-action: none;
   filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.36));
@@ -650,6 +650,93 @@ body {
   .milestone-fill { transition: none !important; }
 }
 
+/* Mobile portrait: compact chrome so the hex board dominates the viewport */
+@media (max-width: 819px) {
+  .game-stage {
+    gap: clamp(4px, 0.8vh, 8px);
+  }
+  .hero-hud {
+    padding: 7px 12px;
+    gap: 5px;
+    border-radius: 16px;
+  }
+  .score-block {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+  }
+  .score-kicker {
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+  .score-num {
+    font-size: 24px;
+  }
+  .best-pill {
+    padding: 4px 10px;
+    gap: 6px;
+    border-radius: 12px;
+  }
+  .best-pill svg {
+    width: 18px;
+    height: 18px;
+  }
+  .best-meta {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 5px;
+  }
+  .best-meta strong {
+    font-size: 13px;
+  }
+  .gem-mini {
+    min-width: 30px;
+    height: 19px;
+    font-size: 10px;
+    border-radius: 7px;
+  }
+  .milestone-track {
+    height: 6px;
+  }
+  .boosters-row {
+    gap: 7px;
+  }
+  .game-booster {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 7px;
+    row-gap: 2px;
+    align-items: center;
+    justify-items: start;
+    padding: 6px 8px;
+    border-radius: 14px;
+    min-height: 48px;
+  }
+  .booster-icon-wrap {
+    grid-row: 1 / 3;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .booster-name {
+    font-size: 11.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .booster-price {
+    padding: 1px 6px;
+    font-size: 10px;
+  }
+  .reward-strip {
+    padding: 6px 11px;
+    min-height: 44px;
+    border-radius: 13px;
+  }
+}
+
 /* Narrow phones (320–399px): 5 tool buttons + coins must fit without clipping
    when #btn-privacy is shown (EEA/UK) */
 @media (max-width: 399px) {
@@ -668,13 +755,16 @@ body {
   /* 320px: shrink the buttons slightly (still ~40px+ hit area with gaps) */
   .top-tools .circle-btn { min-width: 40px; width: 40px; min-height: 40px; height: 40px; }
   .coin-plus { display: none; }
+  .game-booster { padding: 5px 5px; column-gap: 5px; }
+  .booster-icon-wrap { width: 25px; height: 25px; }
 }
 
 @media (max-height: 740px) and (max-width: 819px) {
-  .hero-hud { padding: 7px 12px; gap: 5px; }
-  .score-num { font-size: 23px; }
-  .live-banner { height: 22px; }
-  .game-booster { padding: 5px 5px; gap: 2px; }
+  .game-stage { gap: 4px; }
+  .hero-hud { padding: 5px 11px; gap: 4px; }
+  .score-num { font-size: 22px; }
+  .live-banner { height: 20px; }
+  .game-booster { min-height: 44px; padding: 5px 7px; }
   .booster-icon-wrap { width: 26px; height: 26px; }
   .reward-strip { padding: 6px 10px; min-height: 44px; }
   /* Keep banner dock >= 56px so Adaptive Banner never overlaps #btn-free-coins */
