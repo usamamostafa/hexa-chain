@@ -201,7 +201,13 @@ function findPair(hx) {
         return { ok: true, json: async () => ({ saved: true }) };
       }
     });
-    ok('3eltna active banner shown & free-coins hidden', wOn.Eltna.active === true && !wOn.document.getElementById('eltna-banner').classList.contains('hidden') && wOn.document.getElementById('btn-free-coins').classList.contains('hidden'));
+    ok('3eltna active banner shown & ad UI hidden',
+      wOn.Eltna.active === true &&
+      !wOn.document.getElementById('eltna-banner').classList.contains('hidden') &&
+      wOn.document.getElementById('btn-free-coins').classList.contains('hidden') &&
+      wOn.document.getElementById('banner-slot').classList.contains('hidden') &&
+      wOn.document.getElementById('btn-eltna-submit').disabled === true
+    );
     wOn.__hx.state.coins = 0;
     wOn.__hx.grantFreeCoins();
     wOn.__hx.useShuffle();
@@ -214,6 +220,7 @@ function findPair(hx) {
     await sleep(20);
     ok('3eltna hides revive-ad & submits once with real state',
       wOn.document.getElementById('btn-revive-ad').classList.contains('hidden') &&
+      wOn.document.getElementById('btn-eltna-submit').classList.contains('is-saved') &&
       sent.length === 1 &&
       sent[0].body.token === 'tok_test_123' &&
       sent[0].body.game === 'hexa-chain' &&
@@ -221,6 +228,32 @@ function findPair(hx) {
       sent[0].body.level === 64 &&
       sent[0].body.moves === 15 &&
       typeof sent[0].body.duration_ms === 'number'
+    );
+
+    // Manual Save Score button submits mid-round once score > 0 and prevents double submit on later Game Over
+    const sentManual = [];
+    const wManual = await boot({
+      url: 'https://example.test/?3eltna=tok_manual_99',
+      fetchImpl: async (apiUrl, opts) => {
+        sentManual.push({ apiUrl, body: JSON.parse(opts.body) });
+        return { ok: true, json: async () => ({ saved: true }) };
+      }
+    });
+    const pair = findPair(wManual.__hx);
+    wManual.__hx.setChain(pair);
+    wManual.__hx.executeChain();
+    const saveBtn = wManual.document.getElementById('btn-eltna-submit');
+    ok('3eltna Save Score enables after first move', saveBtn.disabled === false && wManual.__hx.state.score > 0);
+    saveBtn.click();
+    await sleep(20);
+    wManual.__hx.openGameOver();
+    await sleep(10);
+    ok('3eltna manual Save Score submits once and blocks duplicate on Game Over',
+      sentManual.length === 1 &&
+      sentManual[0].body.token === 'tok_manual_99' &&
+      sentManual[0].body.score === wManual.__hx.state.score &&
+      saveBtn.disabled === true &&
+      saveBtn.classList.contains('is-saved')
     );
   }
   console.log(results.join('\n'));

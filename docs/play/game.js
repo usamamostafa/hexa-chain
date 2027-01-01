@@ -36,6 +36,8 @@
       goDesc: 'Watch a short ad to shuffle the board, clear lowest gems, and keep your streak!',
       goDescEltna: 'Round finished! Your score has been sent to 3eltna 🏆',
       eltnaNoAds: 'Rewarded ads are disabled during 3eltna challenge',
+      eltnaSaved: 'Score saved to 3eltna leaderboard 🏆',
+      eltnaFailed: 'Could not save score right now — try again',
       goScore: 'Round Score',
       goMax: 'Top Gem',
       revive: 'Revive Free (Rewarded Ad)',
@@ -89,6 +91,8 @@
       goDesc: 'شاهد إعلاناً قصيراً لخلط اللوحة ومسح أصغر الجواهر ومواصلة نفس الرقم القياسي!',
       goDescEltna: 'انتهت الجولة وتم إرسال نتيجتك إلى عيلتنا 🏆',
       eltnaNoAds: 'إعلانات المكافأة غير متاحة أثناء تحدي عيلتنا',
+      eltnaSaved: 'تم حفظ نتيجتك في عيلتنا 🏆',
+      eltnaFailed: 'تعذر حفظ النتيجة الآن — حاول مرة أخرى',
       goScore: 'نقاط الجولة',
       goMax: 'أعلى جوهرة',
       revive: 'استمر بالمجان (إعلان مكافأة)',
@@ -344,6 +348,46 @@
 
   const isEltnaMode = () => Boolean(window.Eltna?.active);
   let eltnaSubmittedThisRound = false;
+  let eltnaSubmitting = false;
+
+  function syncEltnaSubmitButton() {
+    if (!isEltnaMode()) return;
+    const btn = document.getElementById('btn-eltna-submit');
+    if (!btn) return;
+    if (eltnaSubmittedThisRound) {
+      btn.textContent = 'تم الحفظ ✓';
+      btn.disabled = true;
+      btn.classList.add('is-saved');
+    } else if (eltnaSubmitting) {
+      btn.textContent = 'جاري الحفظ...';
+      btn.disabled = true;
+      btn.classList.remove('is-saved');
+    } else {
+      btn.textContent = 'حفظ النتيجة';
+      btn.disabled = state.score <= 0;
+      btn.classList.remove('is-saved');
+    }
+  }
+
+  async function submitEltnaScore(manual = false) {
+    if (!isEltnaMode() || eltnaSubmittedThisRound || eltnaSubmitting) return;
+    if (manual && state.score <= 0) return;
+    eltnaSubmitting = true;
+    syncEltnaSubmitButton();
+    const res = await window.Eltna.submit({
+      score: state.score,
+      level: state.maxTile,
+      moves: state.moves
+    });
+    eltnaSubmitting = false;
+    if (res && res.ok) {
+      eltnaSubmittedThisRound = true;
+      if (manual) showHint(I18N[currentLang].eltnaSaved);
+    } else if (manual) {
+      showHint(I18N[currentLang].eltnaFailed);
+    }
+    syncEltnaSubmitButton();
+  }
 
   function initNewGame(keepEconomy = true) {
     const prevBest = state.best;
@@ -374,6 +418,7 @@
     ensurePlayableBoard();
     syncBoardMaxTile();
     eltnaSubmittedThisRound = false;
+    eltnaSubmitting = false;
     if (isEltnaMode()) window.Eltna.start();
     chain = [];
     isDragging = false;
@@ -1220,6 +1265,7 @@
     setBoosterPrice('cost-undo', COSTS.undo, t, false);
     setBoosterPrice('cost-hammer', COSTS.hammer, t, state.freeHammerReady);
     setBoosterPrice('cost-shuffle', COSTS.shuffle, t, false);
+    syncEltnaSubmitButton();
   }
 
   function updateChainBadge() {
@@ -1275,14 +1321,7 @@
     const modal = document.getElementById('modal-gameover');
     modal.classList.remove('hidden');
     (eltna ? document.getElementById('btn-play-again') : reviveBtn).focus();
-    if (eltna && !eltnaSubmittedThisRound) {
-      eltnaSubmittedThisRound = true;
-      window.Eltna.submit({
-        score: state.score,
-        level: state.maxTile,
-        moves: state.moves
-      });
-    }
+    if (eltna) submitEltnaScore(false);
   }
 
   function hideModal(id) {
@@ -1525,9 +1564,11 @@
     document.getElementById('game-stage').classList.add('eltna-mode');
     document.getElementById('eltna-banner').classList.remove('hidden');
     document.getElementById('btn-free-coins').classList.add('hidden');
+    document.getElementById('banner-slot').classList.add('hidden');
     const coinQuick = document.getElementById('btn-coin-quick');
     coinQuick.disabled = true;
     coinQuick.removeAttribute('title');
+    syncEltnaSubmitButton();
   }
 
   function loadPreferencesOnly() {
@@ -1541,6 +1582,7 @@
     } catch (_) {}
   }
 
+  document.getElementById('btn-eltna-submit').addEventListener('click', () => submitEltnaScore(true));
   document.getElementById('btn-undo').addEventListener('click', useUndo);
   document.getElementById('btn-hammer').addEventListener('click', toggleHammer);
   document.getElementById('btn-shuffle').addEventListener('click', useShuffle);
