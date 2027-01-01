@@ -13,17 +13,18 @@ function makeCtx() {
   return ctx;
 }
 
-async function boot({ native = null } = {}) {
+async function boot({ native = null, url = 'https://example.test/', fetchImpl = null } = {}) {
   const html = fs.readFileSync(path.join(repo, 'www/index.html'), 'utf8').replace(/<script[^>]*src="[^"]+"[^>]*><\/script>/g, '');
-  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://example.test/' });
+  const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url });
   const w = dom.window;
   w.HTMLCanvasElement.prototype.getContext = () => makeCtx();
   w.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} });
   w.AudioContext = undefined;
+  if (fetchImpl) w.fetch = fetchImpl;
   if (native) w.Capacitor = native;
-  for (const f of ['audio.js', 'ads.js']) w.eval(fs.readFileSync(path.join(repo, 'www', f), 'utf8'));
+  for (const f of ['3eltna-bridge.js', 'audio.js', 'ads.js']) w.eval(fs.readFileSync(path.join(repo, 'www', f), 'utf8'));
   let game = fs.readFileSync(path.join(repo, 'www/game.js'), 'utf8');
-  game = game.replace(/  startRenderLoop\(\);\n\}\)\(\);\s*$/, `  window.__hx = { get state() { return state; }, setChain(c) { chain = c; }, executeChain, useUndo, applyHammerOn, useShuffle, reviveAfterGameOver, toggleHammer, grantFreeCoins, get hammerMode() { return hammerMode; }, areNeighbors, syncNativeStatusBar };\n})();`);
+  game = game.replace(/  startRenderLoop\(\);\n\}\)\(\);\s*$/, `  window.__hx = { get state() { return state; }, setChain(c) { chain = c; }, executeChain, useUndo, applyHammerOn, useShuffle, reviveAfterGameOver, toggleHammer, grantFreeCoins, openGameOver, get hammerMode() { return hammerMode; }, areNeighbors, syncNativeStatusBar };\n})();`);
   w.eval(game);
   if (!w.__hx) throw new Error('hook not injected');
   return w;
@@ -182,6 +183,45 @@ function findPair(hx) {
     ok('interstitial waits for dismiss', closed === 0 && w.HexaAds.isShowing());
     await p1;
     ok('interstitial onClosed once', closed === 1);
+  }
+  // 12. 3eltna bridge: inactive outside 3eltna; active with ?3eltna=<token>
+  {
+    let fetchCalls = 0;
+    const wOff = await boot({ fetchImpl: async () => { fetchCalls++; return { ok: true, json: async () => ({}) }; } });
+    ok('3eltna inactive without token', wOff.Eltna.active === false && wOff.document.getElementById('eltna-banner').classList.contains('hidden'));
+    wOff.__hx.openGameOver();
+    await sleep(10);
+    ok('3eltna does not submit without token', fetchCalls === 0 && !wOff.document.getElementById('btn-revive-ad').classList.contains('hidden'));
+
+    const sent = [];
+    const wOn = await boot({
+      url: 'https://example.test/?3eltna=tok_test_123',
+      fetchImpl: async (apiUrl, opts) => {
+        sent.push({ apiUrl, body: JSON.parse(opts.body) });
+        return { ok: true, json: async () => ({ saved: true }) };
+      }
+    });
+    ok('3eltna active banner shown & free-coins hidden', wOn.Eltna.active === true && !wOn.document.getElementById('eltna-banner').classList.contains('hidden') && wOn.document.getElementById('btn-free-coins').classList.contains('hidden'));
+    wOn.__hx.state.coins = 0;
+    wOn.__hx.grantFreeCoins();
+    wOn.__hx.useShuffle();
+    ok('3eltna blocks rewarded ads', !wOn.HexaAds.isShowing() && wOn.__hx.state.coins === 0);
+    wOn.__hx.state.score = 420;
+    wOn.__hx.state.maxTile = 64;
+    wOn.__hx.state.moves = 15;
+    wOn.__hx.openGameOver();
+    wOn.__hx.openGameOver(); // second call must not double-submit
+    await sleep(20);
+    ok('3eltna hides revive-ad & submits once with real state',
+      wOn.document.getElementById('btn-revive-ad').classList.contains('hidden') &&
+      sent.length === 1 &&
+      sent[0].body.token === 'tok_test_123' &&
+      sent[0].body.game === 'hexa-chain' &&
+      sent[0].body.score === 420 &&
+      sent[0].body.level === 64 &&
+      sent[0].body.moves === 15 &&
+      typeof sent[0].body.duration_ms === 'number'
+    );
   }
   console.log(results.join('\n'));
   const fails = results.filter((r) => r.startsWith('FAIL')).length;

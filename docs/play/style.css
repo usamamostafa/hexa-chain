@@ -116,6 +116,7 @@ body {
   overflow: hidden;
 }
 
+.game-stage > .eltna-banner,
 .game-stage > header,
 .game-stage > section,
 .game-stage > .live-banner,
@@ -124,6 +125,35 @@ body {
   width: 100%;
   max-width: 640px;
   flex-shrink: 0;
+}
+
+.eltna-banner {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(20, 184, 166, 0.18));
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  color: var(--gold);
+  font-size: 11.5px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.3;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.game-stage[data-theme="ivory"] .eltna-banner {
+  background: linear-gradient(135deg, rgba(217, 119, 6, 0.14), rgba(13, 148, 136, 0.12));
+  border-color: rgba(217, 119, 6, 0.35);
+}
+.game-stage.eltna-mode .coin-capsule {
+  cursor: default;
+}
+.game-stage.eltna-mode .coin-capsule:active {
+  transform: none;
+}
+.game-stage.eltna-mode .coin-plus {
+  display: none;
+}
+.game-stage.eltna-mode .booster-price.is-locked {
+  opacity: 0.55;
 }
 
 .ambient-motes {
@@ -775,9 +805,10 @@ body {
   .game-stage {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 340px;
-    grid-template-rows: 1fr auto auto auto auto auto auto 1fr;
+    grid-template-rows: 1fr auto auto auto auto auto auto auto 1fr;
     grid-template-areas:
       "board ."
+      "board eltna"
       "board top"
       "board hud"
       "board live"
@@ -804,12 +835,14 @@ body {
     min-height: 0;
     padding: 4px;
   }
+  .eltna-banner { grid-area: eltna; }
   .top-bar { grid-area: top; }
   .hero-hud { grid-area: hud; }
   .live-banner { grid-area: live; }
   .boosters-row { grid-area: boosters; }
   .reward-strip { grid-area: reward; }
   .ad-dock { grid-area: ad; }
+  .game-stage > .eltna-banner,
   .game-stage > header,
   .game-stage > section,
   .game-stage > .live-banner,

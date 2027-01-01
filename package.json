@@ -5,7 +5,7 @@
   "private": true,
   "scripts": {
     "dev": "npx serve www -l 4173",
-    "sync:web": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('docs/play',{recursive:true});for(const f of ['index.html','style.css','game.js','audio.js','ads.js'])fs.copyFileSync(p.join('www',f),p.join('docs/play',f));console.log('Synced www -> docs/play');\"",
+    "sync:web": "node -e \"const fs=require('fs'),p=require('path');fs.mkdirSync('docs/play',{recursive:true});for(const f of ['index.html','style.css','game.js','audio.js','ads.js','3eltna-bridge.js'])fs.copyFileSync(p.join('www',f),p.join('docs/play',f));console.log('Synced www -> docs/play');\"",
     "sync": "npm run sync:web && npx cap sync",
     "android:add": "npx cap add android",
     "ios:add": "npx cap add ios",

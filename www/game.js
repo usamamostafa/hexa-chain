@@ -34,6 +34,8 @@
       banner: 'Adaptive Banner Safe Zone',
       goTitle: 'Out of Moves!',
       goDesc: 'Watch a short ad to shuffle the board, clear lowest gems, and keep your streak!',
+      goDescEltna: 'Round finished! Your score has been sent to 3eltna 🏆',
+      eltnaNoAds: 'Rewarded ads are disabled during 3eltna challenge',
       goScore: 'Round Score',
       goMax: 'Top Gem',
       revive: 'Revive Free (Rewarded Ad)',
@@ -85,6 +87,8 @@
       banner: 'مساحة البانر الذكي الآمنة',
       goTitle: 'انتهت الحركات!',
       goDesc: 'شاهد إعلاناً قصيراً لخلط اللوحة ومسح أصغر الجواهر ومواصلة نفس الرقم القياسي!',
+      goDescEltna: 'انتهت الجولة وتم إرسال نتيجتك إلى عيلتنا 🏆',
+      eltnaNoAds: 'إعلانات المكافأة غير متاحة أثناء تحدي عيلتنا',
       goScore: 'نقاط الجولة',
       goMax: 'أعلى جوهرة',
       revive: 'استمر بالمجان (إعلان مكافأة)',
@@ -338,6 +342,9 @@
     }
   }
 
+  const isEltnaMode = () => Boolean(window.Eltna?.active);
+  let eltnaSubmittedThisRound = false;
+
   function initNewGame(keepEconomy = true) {
     const prevBest = state.best;
     const prevCoins = keepEconomy ? state.coins : 80;
@@ -366,6 +373,8 @@
 
     ensurePlayableBoard();
     syncBoardMaxTile();
+    eltnaSubmittedThisRound = false;
+    if (isEltnaMode()) window.Eltna.start();
     chain = [];
     isDragging = false;
     activePointerId = null;
@@ -529,6 +538,10 @@
   }
 
   function triggerRewarded(callback) {
+    if (isEltnaMode()) {
+      showHint(I18N[currentLang].eltnaNoAds);
+      return;
+    }
     window.HexaAds.showRewarded(
       I18N[currentLang],
       () => callback(),
@@ -538,6 +551,10 @@
   }
 
   function maybeShowInterstitial(afterFn) {
+    if (isEltnaMode()) {
+      afterFn();
+      return;
+    }
     const cooldownPassed = Date.now() - state.lastInterstitialTime >= INTERSTITIAL_COOLDOWN_MS;
     if (state.roundsPlayed >= 2 && cooldownPassed) {
       window.HexaAds.showInterstitial(I18N[currentLang], () => {
@@ -1159,12 +1176,15 @@
 
   function setBoosterPrice(id, cost, t, hasFreeToken = false) {
     const el = document.getElementById(id);
-    el.classList.remove('is-ad', 'is-token');
+    el.classList.remove('is-ad', 'is-token', 'is-locked');
     if (hasFreeToken) {
       el.textContent = t.tokenReady;
       el.classList.add('is-token');
     } else if (state.coins >= cost) {
       el.textContent = `✦ ${cost}`;
+    } else if (isEltnaMode()) {
+      el.textContent = `✦ ${cost}`;
+      el.classList.add('is-locked');
     } else {
       el.textContent = t.adFree;
       el.classList.add('is-ad');
@@ -1245,12 +1265,24 @@
 
   let lastFocusedEl = null;
   function openGameOver() {
+    const eltna = isEltnaMode();
     lastFocusedEl = document.activeElement;
     document.getElementById('go-score-val').textContent = formatNum(state.score);
     document.getElementById('go-max-val').textContent = formatValue(state.maxTile);
+    document.getElementById('go-desc').textContent = eltna ? I18N[currentLang].goDescEltna : I18N[currentLang].goDesc;
+    const reviveBtn = document.getElementById('btn-revive-ad');
+    reviveBtn.classList.toggle('hidden', eltna);
     const modal = document.getElementById('modal-gameover');
     modal.classList.remove('hidden');
-    document.getElementById('btn-revive-ad').focus();
+    (eltna ? document.getElementById('btn-play-again') : reviveBtn).focus();
+    if (eltna && !eltnaSubmittedThisRound) {
+      eltnaSubmittedThisRound = true;
+      window.Eltna.submit({
+        score: state.score,
+        level: state.maxTile,
+        moves: state.moves
+      });
+    }
   }
 
   function hideModal(id) {
@@ -1311,7 +1343,7 @@
     document.getElementById('lbl-free-coins').textContent = t.freeCoins;
     document.getElementById('lbl-banner').textContent = t.banner;
     document.getElementById('go-title').textContent = t.goTitle;
-    document.getElementById('go-desc').textContent = t.goDesc;
+    document.getElementById('go-desc').textContent = isEltnaMode() ? t.goDescEltna : t.goDesc;
     document.getElementById('go-score-lbl').textContent = t.goScore;
     document.getElementById('go-max-lbl').textContent = t.goMax;
     document.getElementById('lbl-revive').textContent = t.revive;
@@ -1343,6 +1375,7 @@
   }
 
   function saveState() {
+    if (isEltnaMode()) return;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         tiles: state.tiles,
@@ -1477,6 +1510,7 @@
   }
 
   const grantFreeCoins = () => {
+    if (isEltnaMode()) return;
     triggerRewarded(() => {
       state.coins += 60;
       window.HexaAudio.playMerge(4);
@@ -1486,6 +1520,27 @@
     });
   };
 
+  function setupEltnaUI() {
+    if (!isEltnaMode()) return;
+    document.getElementById('game-stage').classList.add('eltna-mode');
+    document.getElementById('eltna-banner').classList.remove('hidden');
+    document.getElementById('btn-free-coins').classList.add('hidden');
+    const coinQuick = document.getElementById('btn-coin-quick');
+    coinQuick.disabled = true;
+    coinQuick.removeAttribute('title');
+  }
+
+  function loadPreferencesOnly() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (!saved || typeof saved !== 'object') return;
+      if (saved.lang === 'ar' || saved.lang === 'en') currentLang = saved.lang;
+      if (typeof saved.themeIdx === 'number' && Number.isInteger(saved.themeIdx)) {
+        applyTheme(saved.themeIdx, false);
+      }
+    } catch (_) {}
+  }
+
   document.getElementById('btn-undo').addEventListener('click', useUndo);
   document.getElementById('btn-hammer').addEventListener('click', toggleHammer);
   document.getElementById('btn-shuffle').addEventListener('click', useShuffle);
@@ -1494,10 +1549,10 @@
   document.getElementById('btn-revive-ad').addEventListener('click', reviveAfterGameOver);
   document.getElementById('btn-play-again').addEventListener('click', () => {
     hideModal('modal-gameover');
-    maybeShowInterstitial(() => initNewGame(true));
+    maybeShowInterstitial(() => initNewGame(!isEltnaMode()));
   });
   document.getElementById('btn-restart').addEventListener('click', () => {
-    maybeShowInterstitial(() => initNewGame(true));
+    maybeShowInterstitial(() => initNewGame(!isEltnaMode()));
   });
   document.getElementById('btn-sound').addEventListener('click', () => {
     window.HexaAudio.toggle();
@@ -1520,10 +1575,14 @@
   }
 
   // Boot
+  setupEltnaUI();
   resizeCanvas();
   cacheThemeColors();
   syncSoundIcon();
-  if (!loadState()) {
+  if (isEltnaMode()) {
+    loadPreferencesOnly();
+    initNewGame(false);
+  } else if (!loadState()) {
     initNewGame(false);
   } else {
     updateHUD();
