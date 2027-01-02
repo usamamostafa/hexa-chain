@@ -1,6 +1,6 @@
 // 3eltna-bridge.js — يبعت سكور اللعبة لعيلتنا لما تتفتح من جوه عيلتنا
 (function () {
-  const API = 'https://jnrqokhquuwhyhmjtmsg.supabase.co/functions/v1/game-score';
+  const API = 'https://jnrqokhquuwhyhmjtmsg.supabase.co/functions/v1/dynamic-worker';
   const PARENT_ORIGIN = 'https://3eltna.var-app.workers.dev';
   const GAME_ID = 'hexa-chain';
 
